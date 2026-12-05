@@ -1,0 +1,37 @@
+package com.notenoodle.app.ui.components
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+
+/** Gap between one piece landing and the next starting, so a screen settles top to bottom. */
+const val BOUNCE_STAGGER_MS = 45L
+
+/**
+ * A light bounce-in for anything that has just appeared: the piece starts a little low and faint,
+ * then springs up to its place with a small overshoot, so it lands with some weight. [order]
+ * staggers pieces on the same screen. It runs once, when the piece first enters the composition,
+ * which is every screen change (and anything wrapped in `key(...)` that changes).
+ */
+@Composable
+fun Modifier.bounceIn(order: Int = 0, distance: Dp = 28.dp): Modifier {
+    val v = remember { Animatable(1f) }
+    LaunchedEffect(Unit) {
+        delay(BOUNCE_STAGGER_MS * order)
+        v.animateTo(0f, spring(dampingRatio = 0.58f, stiffness = 380f))
+    }
+    return graphicsLayer {
+        val t = v.value
+        translationY = t * distance.toPx()
+        alpha = (1f - t * 1.4f).coerceIn(0f, 1f)
+        val s = 1f - 0.04f * t
+        scaleX = s; scaleY = s
+    }
+}

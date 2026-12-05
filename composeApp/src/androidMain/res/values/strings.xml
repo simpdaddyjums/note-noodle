@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher label: launchers truncate long names, so the short form goes under the icon. -->
+    <string name="app_name">Note Noodle</string>
+    <string name="app_full_name">Note Noodle: Interval Ear Training</string>
+</resources>

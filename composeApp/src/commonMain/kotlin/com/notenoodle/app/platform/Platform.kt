@@ -1,0 +1,29 @@
+package com.notenoodle.app.platform
+
+/** Tiny string key-value store: SharedPreferences on Android, NSUserDefaults on iOS. */
+expect class Prefs() {
+    fun get(key: String): String?
+    fun put(key: String, value: String?)
+}
+
+enum class OrientationMode {
+    /** Follow the phone's sensor (and its rotation lock). */
+    AUTO,
+    PORTRAIT,
+    LANDSCAPE,
+}
+
+/** Asks the host screen to lock or free its orientation. A no-op where unsupported. */
+expect fun requestOrientation(mode: OrientationMode)
+
+/** Opens a web page in the system browser. */
+expect fun openUrl(url: String)
+
+/** Light or dark status/navigation bar icons to match the app's own look. A no-op where unsupported. */
+expect fun applySystemBars(dark: Boolean)
+
+/** Keeps the screen awake while something hands-free is running (Auto mode). A no-op where unsupported. */
+expect fun keepScreenOn(on: Boolean)
+
+/** Days since 1 Jan 1970 in the phone's own time zone: today's date, for dating saved sessions. */
+expect fun localDay(): Long

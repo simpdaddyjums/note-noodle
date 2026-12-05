@@ -1,0 +1,270 @@
+package com.notenoodle.app
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
+import com.notenoodle.app.audio.AudioEngine
+import com.notenoodle.app.audio.Player
+import com.notenoodle.app.audio.TapMusic
+import com.notenoodle.app.audio.Voice
+import com.notenoodle.app.model.AutoConfig
+import com.notenoodle.app.model.AutoEntry
+import com.notenoodle.app.model.MelodyBest
+import com.notenoodle.app.ui.screens.MelodiesScreen
+import com.notenoodle.app.ui.screens.MelodyPlayScreen
+import com.notenoodle.app.model.AutoHistory
+import com.notenoodle.app.model.ScaleKind
+import com.notenoodle.app.platform.localDay
+import com.notenoodle.app.ui.screens.AutoAboutScreen
+import com.notenoodle.app.ui.screens.AutoRunScreen
+import com.notenoodle.app.ui.screens.AutoScoreScreen
+import com.notenoodle.app.ui.screens.AutoScreen
+import com.notenoodle.app.model.AppSettings
+import com.notenoodle.app.model.Instrument
+import com.notenoodle.app.model.LessonKey
+import com.notenoodle.app.model.LessonSession
+import com.notenoodle.app.model.Progress
+import com.notenoodle.app.model.TIPS
+import com.notenoodle.app.model.Tip
+import com.notenoodle.app.platform.OrientationMode
+import com.notenoodle.app.platform.Prefs
+import com.notenoodle.app.platform.applySystemBars
+import com.notenoodle.app.platform.requestOrientation
+import com.notenoodle.app.ui.components.LocalSparkles
+import com.notenoodle.app.audio.steps
+import com.notenoodle.app.ui.components.LocalTapSound
+import com.notenoodle.app.ui.components.TapSound
+import com.notenoodle.app.ui.components.tapAnywhere
+import com.notenoodle.app.ui.components.SparkleOverlay
+import com.notenoodle.app.ui.components.SparkleState
+import com.notenoodle.app.ui.screens.AboutMeScreen
+import com.notenoodle.app.ui.screens.AboutScreen
+import com.notenoodle.app.ui.screens.CompleteScreen
+import com.notenoodle.app.ui.screens.HomeScreen
+import com.notenoodle.app.ui.screens.IntroScreen
+import com.notenoodle.app.ui.screens.LessonsScreen
+import com.notenoodle.app.ui.screens.PianoScreen
+import com.notenoodle.app.ui.screens.SettingsScreen
+import com.notenoodle.app.ui.screens.TrainingScreen
+import com.notenoodle.app.ui.theme.AppTheme
+import com.notenoodle.app.ui.theme.colors
+import com.notenoodle.app.ui.theme.resolveDark
+import kotlinx.coroutines.CoroutineScope
+
+sealed interface Screen {
+    data object Home : Screen
+    data object Lessons : Screen
+    data class Intro(val key: LessonKey, val firstTime: Boolean) : Screen
+    data class Training(val key: LessonKey, val restart: Boolean = false) : Screen
+    data class Complete(val session: LessonSession) : Screen
+    data object Piano : Screen
+    data object Settings : Screen
+    data object About : Screen
+    data object AboutMe : Screen
+    /** The Auto mode menu: key, scale, sound, time. */
+    data object Auto : Screen
+    data object AutoAbout : Screen
+    data object AutoRun : Screen
+    data class AutoScore(val total: Int, val seconds: Int) : Screen
+    /** The melody levels, and one lesson of five tunes. */
+    data object Melodies : Screen
+    /** [run] only tells one go at a level from the next, so playing it again starts fresh. */
+    data class MelodyPlay(val level: Int, val run: Int = 0) : Screen
+}
+
+class AppState(private val prefs: Prefs, engine: AudioEngine, scope: CoroutineScope) {
+    var settings by mutableStateOf(AppSettings.load(prefs))
+        private set
+    var progress by mutableStateOf(Progress.load(prefs))
+        private set
+
+    var autoConfig by mutableStateOf(AutoConfig.load(prefs))
+        private set
+    /** Bumped whenever a session is saved, so the menu's history re-reads. */
+    private var autoHistoryVersion by mutableStateOf(0)
+
+    /** Scored sessions for one key and scale, oldest first. */
+    fun autoHistory(key: Int, scale: ScaleKind): List<AutoEntry> {
+        autoHistoryVersion
+        return AutoHistory.load(prefs, key, scale)
+    }
+
+    fun saveAutoSession(stars: Int, notes: Int) {
+        AutoHistory.add(prefs, autoConfig.key, autoConfig.scale, AutoEntry(localDay(), stars, notes))
+        autoHistoryVersion++
+    }
+
+    /** The calm voice for Auto mode; the phone's speech engine only starts once Auto mode is opened. */
+    private var voiceOrNull: Voice? = null
+    val voice: Voice get() = voiceOrNull ?: Voice().also { voiceOrNull = it }
+    fun releaseVoice() { voiceOrNull?.release(); voiceOrNull = null }
+
+    fun updateAuto(change: (AutoConfig) -> AutoConfig) {
+        autoConfig = change(autoConfig).also { it.save(prefs) }
+    }
+
+    private var melodyVersion by mutableStateOf(0)
+
+    /** Best result for a melody level, or null if it has never been finished. */
+    fun melodyBest(level: Int): MelodyBest? {
+        melodyVersion
+        return MelodyBest.decode(prefs.get("melody.best.$level"))
+    }
+
+    fun saveMelodyResult(level: Int, clean: Int, total: Int) {
+        val old = melodyBest(level)
+        if (old == null || clean * old.total > old.clean * total) prefs.put("melody.best.$level", MelodyBest(clean, total).encode())
+        melodyVersion++
+    }
+
+    /** Level 1 is always open; each later one opens when the level before it has been finished. */
+    fun melodyUnlocked(level: Int): Boolean = level <= 1 || settings.unlockAll || melodyBest(level - 1) != null
+
+    val stack = mutableStateListOf<Screen>(Screen.Home)
+
+    val tapMusic = TapMusic().also { it.lastLaunchMode = prefs.get("lastLaunchMode") }
+
+    /** True once per app launch: the Home screen's bounce-in and scale. */
+    private var launchIntroPending = true
+    fun consumeLaunchIntro(): Boolean = launchIntroPending.also { launchIntroPending = false }
+    val current: Screen get() = stack.last()
+
+    val player = Player(engine, scope, { settings.volumeFraction }, { settings.gap.millis })
+
+    fun updateSettings(change: (AppSettings) -> AppSettings) {
+        settings = change(settings).also { it.save(prefs) }
+    }
+
+    fun updateProgress(change: (Progress) -> Progress) {
+        progress = change(progress).also { it.save(prefs) }
+    }
+
+    /** The next practice tip in rotation; each call advances so every finished lesson gets a new one. */
+    fun takeTip(): Tip {
+        val i = prefs.get("tipIndex")?.toIntOrNull() ?: 0
+        prefs.put("tipIndex", ((i + 1) % TIPS.size).toString())
+        return TIPS[i % TIPS.size]
+    }
+
+    fun rememberLaunchMode() { prefs.put("lastLaunchMode", tapMusic.lastLaunchMode) }
+
+    /** One-time notices ("seen.<key>"). */
+    fun hasSeen(key: String): Boolean = prefs.get("seen.$key") == "1"
+    fun markSeen(key: String) { prefs.put("seen.$key", "1") }
+
+    fun resetSettings() {
+        settings = AppSettings().also { it.save(prefs) }
+    }
+
+    fun resetProgress() {
+        Progress.clear(prefs)
+        progress = Progress()
+    }
+
+    fun push(screen: Screen) { player.hush(); stack.add(screen) }
+    fun pop() { if (stack.size > 1) { player.hush(); stack.removeAt(stack.lastIndex) } }
+    fun replace(screen: Screen) { player.hush(); stack[stack.lastIndex] = screen }
+
+    /** Pops back to [screen] if it is on the stack, otherwise replaces the stack with Home → screen. */
+    fun popTo(screen: Screen) {
+        player.hush()
+        val i = stack.indexOf(screen)
+        if (i >= 0) {
+            while (stack.lastIndex > i) stack.removeAt(stack.lastIndex)
+        } else {
+            stack.clear(); stack.add(Screen.Home); if (screen != Screen.Home) stack.add(screen)
+        }
+    }
+
+    /** Opens a lesson the way the lesson list does: tutorial first when it has never been seen. */
+    fun openLesson(key: LessonKey, restart: Boolean = false) {
+        if (restart) updateProgress { it.withoutSession(key) }
+        if (progress.hasSeenIntro(key)) push(Screen.Training(key)) else push(Screen.Intro(key, firstTime = true))
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun App() {
+    val prefs = remember { Prefs() }
+    val engine = remember { AudioEngine() }
+    val scope = rememberCoroutineScope()
+    val state = remember { AppState(prefs, engine, scope) }
+    DisposableEffect(Unit) { onDispose { state.releaseVoice(); engine.release() } }
+
+    val settings = state.settings
+    LaunchedEffect(settings.instrument) { state.player.preload(settings.instrument) }
+    LaunchedEffect(settings.pianoInstrument) { state.player.preload(settings.pianoInstrument) }
+    // The synth (licks, toy piano, About tune) is ready from the start; sampled instruments load on
+    // the screens that are about to use them (the lesson intro, the Piano screen), so nothing ever
+    // starts on a sound that is still decoding and memory stays modest on small phones.
+    LaunchedEffect(Unit) { state.player.preload(Instrument.PLAYFUL) }
+
+    val screen = state.current
+    LaunchedEffect(screen, settings.autoRotate) {
+        if (screen !is Screen.Piano) requestOrientation(OrientationMode.PORTRAIT)
+    }
+
+    val dark = resolveDark(settings.look)
+    LaunchedEffect(dark) { applySystemBars(dark) }
+    val sparkles = remember { SparkleState() }
+    // Taps are silent; a hold anywhere outside the musical screens plays a short well-known lick on the synth.
+    val tapSound = remember {
+        TapSound(
+            tap = { },
+            hold = {
+                if (state.settings.holdArpeggio) {
+                    val inst = state.tapMusic.nextInstrument()
+                    state.player.playSequenceLoaded(state.tapMusic.nextLick().steps(), inst, level = state.settings.startupVolumeFraction)
+                }
+            },
+        )
+    }
+    val musical = screen is Screen.Training || screen is Screen.Intro || screen is Screen.Piano || screen is Screen.AboutMe || screen is Screen.AutoRun || screen is Screen.MelodyPlay
+    AppTheme(dark = dark) {
+        BackHandler(enabled = state.stack.size > 1) { state.pop() }
+        CompositionLocalProvider(LocalSparkles provides sparkles, LocalTapSound provides (if (musical) null else tapSound)) {
+            Box(Modifier.fillMaxSize().background(colors.canvas)) {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).then(if (musical) Modifier else Modifier.tapAnywhere(sparkles, tapSound))) {
+                    Crossfade(targetState = screen, label = "screen") { s ->
+                        when (s) {
+                            Screen.Home -> HomeScreen(state)
+                            Screen.Lessons -> LessonsScreen(state)
+                            is Screen.Intro -> IntroScreen(state, s.key, s.firstTime)
+                            is Screen.Training -> TrainingScreen(state, s.key)
+                            is Screen.Complete -> CompleteScreen(state, s.session)
+                            Screen.Piano -> PianoScreen(state)
+                            Screen.Settings -> SettingsScreen(state)
+                            Screen.About -> AboutScreen(state)
+                            Screen.AboutMe -> AboutMeScreen(state)
+                            Screen.Auto -> AutoScreen(state)
+                            Screen.AutoAbout -> AutoAboutScreen(state)
+                            Screen.AutoRun -> AutoRunScreen(state)
+                            is Screen.AutoScore -> AutoScoreScreen(state, s.total, s.seconds)
+                            Screen.Melodies -> MelodiesScreen(state)
+                            is Screen.MelodyPlay -> MelodyPlayScreen(state, s.level, s.run)
+                        }
+                    }
+                }
+                SparkleOverlay(sparkles)
+            }
+        }
+    }
+}

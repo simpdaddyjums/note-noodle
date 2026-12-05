@@ -1,0 +1,208 @@
+package com.notenoodle.app.ui.screens
+
+import com.notenoodle.app.ui.components.bounceIn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import com.notenoodle.app.ui.components.PrimaryButton
+import androidx.compose.ui.unit.dp
+import com.notenoodle.app.AppState
+import com.notenoodle.app.model.Instrument
+import com.notenoodle.app.model.LabelMode
+import com.notenoodle.app.model.MIDDLE_C
+import com.notenoodle.app.model.keyLabel
+import com.notenoodle.app.model.noteName
+import com.notenoodle.app.platform.OrientationMode
+import com.notenoodle.app.platform.requestOrientation
+import com.notenoodle.app.ui.components.BackIcon
+import com.notenoodle.app.ui.components.BlackKey
+import com.notenoodle.app.ui.components.Card
+import com.notenoodle.app.ui.components.ForwardIcon
+import com.notenoodle.app.ui.components.Keyboard
+import com.notenoodle.app.ui.components.MiniKeyboard
+import com.notenoodle.app.ui.components.PillButton
+import com.notenoodle.app.ui.components.PillSwitch
+import com.notenoodle.app.ui.components.PinnedBack
+import com.notenoodle.app.ui.components.RotateIcon
+import com.notenoodle.app.ui.components.RoundIconButton
+import com.notenoodle.app.ui.components.Segmented
+import com.notenoodle.app.ui.components.Tag
+import com.notenoodle.app.ui.components.WHITE_MIDIS
+import com.notenoodle.app.ui.components.WhiteKey
+import com.notenoodle.app.ui.components.blackPositions
+import com.notenoodle.app.ui.theme.Brand
+import com.notenoodle.app.ui.theme.Type
+import com.notenoodle.app.ui.theme.colors
+import com.notenoodle.app.ui.theme.solidFor
+import kotlinx.coroutines.delay
+
+private val C4_INDEX = WHITE_MIDIS.indexOf(MIDDLE_C)
+
+/** Indices into [WHITE_MIDIS] of every C that can start a view of [count] white keys. */
+private fun cStarts(count: Int): List<Int> =
+    (listOf(0) + WHITE_MIDIS.indices.filter { WHITE_MIDIS[it] % 12 == 0 && it + count - 1 < WHITE_MIDIS.size }).distinct()  // A0 first, then every C
+
+@Composable
+fun PianoScreen(state: AppState) {
+    val c = colors
+    val settings = state.settings
+    val player = state.player
+    var forced by remember { mutableStateOf<OrientationMode?>(null) }
+    var octave by remember { mutableIntStateOf(-1) }
+    /** Keys currently held (or just released a moment ago), so they stay lit for the whole press. */
+    val litKeys = remember { androidx.compose.runtime.mutableStateMapOf<Int, Boolean>() }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(forced, settings.autoRotate) {
+        requestOrientation(forced ?: if (settings.autoRotate) OrientationMode.AUTO else OrientationMode.PORTRAIT)
+    }
+    DisposableEffect(Unit) { onDispose { requestOrientation(OrientationMode.PORTRAIT) } }
+    // Every sound the picker offers is loaded as the screen opens, so switching plays at once instead of
+    // dropping the first notes while the samples decode.
+    LaunchedEffect(Unit) { Instrument.pickable.forEach { player.preload(it) } }
+
+    val held = remember { HashMap<Int, Pair<Int, kotlin.time.TimeMark>>() }
+    fun play(midi: Int) {
+        held[midi] = player.noteDown(settings.pianoInstrument, midi) to kotlin.time.TimeSource.Monotonic.markNow()
+        litKeys[midi] = true
+    }
+    fun release(midi: Int) {
+        held.remove(midi)?.let { (handle, since) -> player.noteUp(settings.pianoInstrument, handle, since.elapsedNow().inWholeMilliseconds) }
+        scope.launch { delay(140); if (held[midi] == null) litKeys.remove(midi) }   // a quick tap still shows
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val land = maxWidth > maxHeight
+        val view = if (land) 15 else 8
+        val starts = cStarts(view)
+        val maxStart = starts.lastIndex
+        val oct = (if (octave < 0) starts.indexOfFirst { it >= C4_INDEX }.let { if (it < 0) maxStart else it } else octave).coerceIn(0, maxStart)
+        // The view always starts on a C, so the slider snaps octave by octave; it opens on middle C.
+        val start = starts[oct]
+        val whitesMidi = WHITE_MIDIS.subList(start, start + view)
+        val rangeText = noteName(whitesMidi.first()) + " – " + noteName(whitesMidi.last())
+        val labelOf: (Int) -> String? = { m -> if (settings.showNames) keyLabel(m, settings.labelMode) else null }
+
+        val whites = whitesMidi.map { m ->
+            val pc = m % 12
+            val isPressed = litKeys.containsKey(m)
+            WhiteKey(
+                color = if (settings.coloredKeys) (if (isPressed) c.tint(pc) else solidFor(pc)) else (if (isPressed) c.keyOff else c.whiteKey),
+                label = labelOf(m),
+                bubble = if (settings.coloredKeys) Brand.White else c.bubbleOff,
+                description = noteName(m),
+                onPress = { play(m) },
+                onRelease = { release(m) },
+            )
+        }
+        val blacks = blackPositions(whitesMidi).map { (j, bm) ->
+            val pressed = litKeys.containsKey(bm)
+            // same colours as the lessons: each black key has its own, lighter while it sounds
+            val bc = if (settings.coloredKeys) (if (pressed) androidx.compose.ui.graphics.lerp(solidFor(bm % 12), Brand.White, 0.35f) else solidFor(bm % 12))
+                else (if (pressed) c.blackPressed else c.blackKey)
+            BlackKey(j, bc, noteName(bm), onPress = { play(bm) }, onRelease = { release(bm) })
+        }
+
+        val miniPick: (Float) -> Unit = { f ->
+            val desired = f * WHITE_MIDIS.size - view / 2f
+            octave = starts.indices.minByOrNull { kotlin.math.abs(starts[it] - desired) } ?: 0
+        }
+        val header: @Composable () -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                RoundIconButton(Brand.Coral, "Back to home", onClick = { state.pop() }) { BackIcon() }
+                Text("Piano", style = Type.title(if (land) 26 else 32), color = c.head)
+                if (land) Tag(rangeText, c.surface, c.ink, height = 32.dp)
+                Box(Modifier.weight(1f))
+                if (land) {
+                    Box(Modifier.alpha(if (settings.showNames) 1f else 0.4f)) {
+                        Segmented(LabelMode.entries, settings.labelMode, { it.label }, { m -> state.updateSettings { it.copy(labelMode = m) } }, enabled = settings.showNames, background = c.surface, fill = false, textSize = 13)
+                    }
+                    PillSwitch(settings.showNames, { state.updateSettings { it.copy(showNames = !it.showNames) } }, "Note names")
+                }
+                PillButton(
+                    "Rotate", height = 48.dp, textStyle = Type.label(),
+                    leading = { RotateIcon(c.ink, land) },
+                ) { forced = if (land) OrientationMode.PORTRAIT else OrientationMode.LANDSCAPE }
+            }
+        }
+
+        val scroll = rememberScrollState()
+        if (!land) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                Box(Modifier.bounceIn(0)) { header() }
+                Keyboard(whites, blacks, Modifier.bounceIn(1), height = 232.dp, glide = true)
+                Card(Modifier.bounceIn(2), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp), gap = 10.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RoundIconButton(c.track, "Slide left", 44.dp, onClick = { octave = (oct - 1).coerceAtLeast(0) }) { BackIcon(c.ink, 18.dp) }
+                        Text(rangeText, style = Type.label(), textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                        RoundIconButton(c.track, "Slide right", 44.dp, onClick = { octave = (oct + 1).coerceAtMost(maxStart) }) { ForwardIcon(c.ink, 18.dp) }
+                    }
+                    MiniKeyboard(WHITE_MIDIS, start, view, { m -> solidFor(m % 12) }, miniPick)
+                    Text("Drag to jump between octaves on all 88 keys", style = Type.caption(), color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
+                Card(Modifier.bounceIn(3), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp), gap = 8.dp) {
+                    Text("Sound", style = Type.strong(), modifier = Modifier.height(32.dp))
+                    Segmented(Instrument.pickable, settings.pianoInstrument, { it.label }, { i -> state.updateSettings { it.copy(pianoInstrument = i) } })
+                    Text("Just for this piano. The lesson sound lives in Settings.", style = Type.caption(), color = c.muted)
+                }
+                Card(Modifier.bounceIn(4), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp), gap = 8.dp) {
+                    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Note names", style = Type.strong(), modifier = Modifier.weight(1f))
+                        PillSwitch(settings.showNames, { state.updateSettings { it.copy(showNames = !it.showNames) } }, "Note names")
+                    }
+                    Box(Modifier.alpha(if (settings.showNames) 1f else 0.4f)) {
+                        Segmented(LabelMode.entries, settings.labelMode, { it.label }, { m -> state.updateSettings { it.copy(labelMode = m) } }, enabled = settings.showNames)
+                    }
+                }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.bounceIn(0)) { header() }
+                Keyboard(whites, blacks, modifier = Modifier.weight(1f).bounceIn(1), fillHeight = true, glide = true)
+                Row(Modifier.bounceIn(2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    RoundIconButton(c.surface, "Slide left", 44.dp, onClick = { octave = (oct - 1).coerceAtLeast(0) }) { BackIcon(c.ink, 18.dp) }
+                    MiniKeyboard(WHITE_MIDIS, start, view, { m -> solidFor(m % 12) }, miniPick, modifier = Modifier.weight(1f), height = 40.dp)
+                    RoundIconButton(c.surface, "Slide right", 44.dp, onClick = { octave = (oct + 1).coerceAtMost(maxStart) }) { ForwardIcon(c.ink, 18.dp) }
+                    Segmented(Instrument.pickable, settings.pianoInstrument, { i -> i.label }, { i -> state.updateSettings { it.copy(pianoInstrument = i) } }, background = c.surface, fill = false, textSize = 13)
+                }
+            }
+        }
+
+        if (!land) PinnedBack(scroll, Brand.Coral, "Back to home", title = "Piano") { state.pop() }
+    }
+}

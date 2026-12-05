@@ -1,0 +1,17 @@
+.gradle/
+build/
+local.properties
+.idea/
+.kotlin/
+*.iml
+.DS_Store
+captures/
+iosApp/Pods/
+samples/**/*.tmp
+keystore.properties
+*.jks
+*.keystore
+
+# Not part of the app: other projects that live in this folder
+pipe-organ/
+cdp100-stand/
