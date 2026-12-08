@@ -6,6 +6,16 @@ An interval ear-training app (launcher label "Note Noodle"; the icon is the desi
 Kotlin Multiplatform + Compose Multiplatform. Android builds today; the iOS targets are
 declared behind a flag so the same `commonMain` UI and logic can ship on iPhone later.
 
+## License
+
+Free for non-commercial use: you may use, change and share the code for anything that isn't
+commercial, under the [PolyForm Noncommercial License 1.0.0](LICENSE). Selling it, or using it in
+a paid or ad-supported product, is not allowed.
+
+The name "Note Noodle", the logo and the artwork are not part of that license. If you make your
+own version, give it a different name, icon and app id; see [TRADEMARKS.md](TRADEMARKS.md). The
+bundled sounds and fonts keep their own licenses (listed under Sounds below and in `docs/`).
+
 ## What is in the app
 
 Version 1.1.1 (`com.notenoodle.app`, version code 3; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
