@@ -11,6 +11,9 @@ plugins {
 val iosEnabled = (findProperty("eartrainer.ios") as String?)?.toBoolean() ?: false
 
 kotlin {
+    // expect/actual classes (AudioEngine, Voice, Platform) are stable enough for this app
+    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
+
     androidTarget {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
@@ -57,8 +60,8 @@ android {
         applicationId = "com.notenoodle.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.1.2"
     }
 
     // Release signing: the upload key is described in keystore.properties (never committed, see

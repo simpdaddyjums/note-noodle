@@ -34,7 +34,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
@@ -44,7 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.AppState
-import com.notenoodle.app.ui.components.TutorialPopup
 import com.notenoodle.app.Screen
 import com.notenoodle.app.model.KEY_NAMES
 import com.notenoodle.app.model.MelodyBook
@@ -70,6 +68,7 @@ import com.notenoodle.app.ui.components.RoundIconButton
 import com.notenoodle.app.ui.components.Segmented
 import com.notenoodle.app.ui.components.Tag
 import com.notenoodle.app.ui.components.TogetherIcon
+import com.notenoodle.app.ui.components.TutorialPopup
 import com.notenoodle.app.ui.components.WhiteKey
 import com.notenoodle.app.ui.components.blackPositions
 import com.notenoodle.app.ui.components.bounceIn
@@ -77,8 +76,8 @@ import com.notenoodle.app.ui.components.juicy
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
-import com.notenoodle.app.ui.theme.solidFor
 import com.notenoodle.app.ui.theme.onSolid
+import com.notenoodle.app.ui.theme.solidFor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

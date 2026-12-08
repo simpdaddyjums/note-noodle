@@ -25,10 +25,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.audio.Player
 import com.notenoodle.app.model.INTERVAL_INFO
-import com.notenoodle.app.model.semiNote
 import com.notenoodle.app.model.Instrument
-import com.notenoodle.app.model.SCALE_NOTE_NAMES
-import com.notenoodle.app.model.SEMIS
+import com.notenoodle.app.model.semiNote
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors

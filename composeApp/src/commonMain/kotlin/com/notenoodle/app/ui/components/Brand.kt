@@ -1,14 +1,13 @@
 package com.notenoodle.app.ui.components
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.runtime.getValue
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -26,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.ui.theme.Brand
@@ -38,7 +38,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 // ---------------------------------------------------------------------------------------------
-// The twist logo (design board "Noodle twist", option 2): two noodles crossing on a sunshine tile,
+// The twist logo: two noodles crossing on a sunshine tile,
 // grape wherever the blue passes over the red. Drawn in a 100-unit space, rotated -35° about (50,51).
 // ---------------------------------------------------------------------------------------------
 
@@ -129,7 +129,7 @@ fun DrawScope.drawLensCircle(c: Offset, r: Float, fill: Color, inside: Pair<Offs
 }
 
 /**
- * The paired note circles from the design: first note on the left, second on the right, overlapping
+ * The paired note circles: first note on the left, second on the right, overlapping
  * by a lens that shows [lens]. Rings mark which is sounding; a dashed outline marks the unknown.
  */
 @Composable
@@ -168,7 +168,7 @@ fun PairCircles(
     }
 }
 
-/** The partner disc and lens colour the design pairs with [primary] (coral + sunshine make orange, sky + coral make grape). */
+/** The partner disc and lens colour paired with [primary] (coral + sunshine make orange, sky + coral make grape). */
 fun lensPartners(primary: Color): Pair<Color, Color> = when (primary) {
     Brand.Coral -> Brand.Sunshine to Brand.Orange
     Brand.Sunshine -> Brand.Coral to Brand.Orange

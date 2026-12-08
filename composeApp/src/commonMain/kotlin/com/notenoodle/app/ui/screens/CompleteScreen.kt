@@ -1,9 +1,16 @@
 package com.notenoodle.app.ui.screens
 
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import com.notenoodle.app.ui.components.bounceIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,34 +21,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.BoxWithConstraints
-import com.notenoodle.app.ui.components.drawLensCircle
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.AppState
 import com.notenoodle.app.Screen
-import com.notenoodle.app.model.Category
 import com.notenoodle.app.model.INTERVAL_INFO
 import com.notenoodle.app.model.LessonSession
 import com.notenoodle.app.model.Lessons
-import com.notenoodle.app.model.SEMIS
 import com.notenoodle.app.ui.components.Card
 import com.notenoodle.app.ui.components.CloseIcon
 import com.notenoodle.app.ui.components.PillButton
@@ -49,7 +45,8 @@ import com.notenoodle.app.ui.components.PrimaryButton
 import com.notenoodle.app.ui.components.ProgressBar
 import com.notenoodle.app.ui.components.RoundIconButton
 import com.notenoodle.app.ui.components.TogetherIcon
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.notenoodle.app.ui.components.bounceIn
+import com.notenoodle.app.ui.components.drawLensCircle
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
@@ -77,7 +74,7 @@ fun CompleteScreen(state: AppState, session: LessonSession) {
                 RoundIconButton(Brand.Coral, "Close", onClick = { state.popTo(Screen.Lessons) }) { CloseIcon() }
             }
             Column(Modifier.fillMaxWidth().bounceIn(1, distance = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp * k)) {
-                // The badge from the design: a sunshine disc with satellite circles whose overlaps take a third colour.
+                // The badge: a sunshine disc with satellite circles whose overlaps take a third colour.
                 Box(Modifier.size(160.dp * k, 140.dp * k), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(160.dp * k, 140.dp * k)) {
                         val u = size.width / 160f

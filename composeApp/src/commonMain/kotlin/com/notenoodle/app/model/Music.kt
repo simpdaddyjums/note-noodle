@@ -59,13 +59,6 @@ val SHARP_NAMES = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯"
 val DEGREE_NAMES = listOf("1", "♭2", "2", "♭3", "3", "4", "♯4", "5", "♭6", "6", "♭7", "7")
 val SOLFEGE_NAMES = listOf("Do", "Ra", "Re", "Me", "Mi", "Fa", "Fi", "Sol", "Le", "La", "Te", "Ti")
 
-/** Labels for the eight scale degrees, indexed like [SEMIS]. */
-fun scaleLabels(mode: LabelMode): List<String> = when (mode) {
-    LabelMode.NUMBERS -> listOf("1", "2", "3", "4", "5", "6", "7", "8")
-    LabelMode.NOTES -> listOf("C", "D", "E", "F", "G", "A", "B", "C")
-    LabelMode.SOLFEGE -> listOf("Do", "Re", "Mi", "Fa", "Sol", "La", "Ti", "Do")
-}
-
 val SCALE_NOTE_NAMES = listOf("C", "D", "E", "F", "G", "A", "B", "C")
 
 /** Every interval a lesson can ask, as semitones above C: the tonic up to the octave. */

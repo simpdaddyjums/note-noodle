@@ -32,7 +32,7 @@ R=pathlib.Path("/Users/jess/Documents/Music Theory App/composeApp/src/androidMai
 (R/"ic_launcher_foreground.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Note Noodle: the "bold diagonal twist" from the design board. Blue and red noodles cross on sunshine; grape where red passes over blue (the Red + Blue row of the "Every twist color combination" sheet, red matching the Piano card). -->
+    <!-- Note Noodle: a blue and a red noodle twist across a sunshine tile; grape where red passes over blue. -->
     <path android:pathData="{red_d}" android:strokeColor="#4D9DF7" android:strokeWidth="{W:.2f}" android:strokeLineCap="round" android:fillColor="#00000000" />
     <path android:pathData="{blue_d}" android:strokeColor="#FF6B5E" android:strokeWidth="{W:.2f}" android:strokeLineCap="round" android:fillColor="#00000000" />
     <group>

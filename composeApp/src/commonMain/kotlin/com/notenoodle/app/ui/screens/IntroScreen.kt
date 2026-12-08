@@ -2,15 +2,12 @@ package com.notenoodle.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import com.notenoodle.app.ui.components.bounceIn
-import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Arrangement
-import com.notenoodle.app.ui.components.popIn
-import com.notenoodle.app.ui.components.fadeIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,8 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,28 +32,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.AppState
 import com.notenoodle.app.Screen
 import com.notenoodle.app.audio.PlayPhase
-import com.notenoodle.app.model.Category
+import com.notenoodle.app.model.ACCIDENTAL_SEMIS
 import com.notenoodle.app.model.ConceptKind
 import com.notenoodle.app.model.INTERVAL_INFO
 import com.notenoodle.app.model.Instrument
 import com.notenoodle.app.model.LESSON_INSTRUMENTS
 import com.notenoodle.app.model.LessonKey
 import com.notenoodle.app.model.Lessons
-import com.notenoodle.app.model.SCALE_NOTE_NAMES
 import com.notenoodle.app.model.SEMIS
-import com.notenoodle.app.model.octaveName
-import com.notenoodle.app.model.ACCIDENTAL_SEMIS
 import com.notenoodle.app.model.blackAfterIndex
+import com.notenoodle.app.model.octaveName
 import com.notenoodle.app.model.semiLabel
 import com.notenoodle.app.model.semiNote
 import com.notenoodle.app.ui.components.BlackKey
+import com.notenoodle.app.ui.components.BookIcon
 import com.notenoodle.app.ui.components.Card
 import com.notenoodle.app.ui.components.CloseIcon
 import com.notenoodle.app.ui.components.Keyboard
@@ -69,14 +64,16 @@ import com.notenoodle.app.ui.components.RoundIconButton
 import com.notenoodle.app.ui.components.Tag
 import com.notenoodle.app.ui.components.TogetherIcon
 import com.notenoodle.app.ui.components.WhiteKey
-import com.notenoodle.app.ui.components.BookIcon
+import com.notenoodle.app.ui.components.bounceIn
+import com.notenoodle.app.ui.components.fadeIn
 import com.notenoodle.app.ui.components.juicy
+import com.notenoodle.app.ui.components.popIn
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
 import com.notenoodle.app.ui.theme.solidFor
-import kotlinx.coroutines.delay
 import kotlin.random.Random
+import kotlinx.coroutines.delay
 
 private sealed interface Step {
     data object Intro : Step
@@ -368,10 +365,3 @@ private fun TipCard(text: String) {
     }
 }
 
-@Composable
-private fun PhasePill(text: String, on: Boolean, color: Color, modifier: Modifier, bold: Boolean = false) {
-    val c = colors
-    Box(modifier.height(36.dp).clip(Pill).background(if (on) color else c.track), contentAlignment = Alignment.Center) {
-        Text(text, style = if (bold) Type.bold(13, 20) else Type.label(13, 20), color = if (on) Brand.InkOnColor else c.ink)
-    }
-}

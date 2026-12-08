@@ -2,9 +2,9 @@ package com.notenoodle.app.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,7 +77,7 @@ data class BlackKey(
 
 /**
  * A row of white keys in a grape frame with black keys floating above the gaps.
- * Sizes follow the design: 4dp gaps, black keys 62% as wide and 58% as tall as the whites,
+ * Sizes: 4dp gaps, black keys 62% as wide and 58% as tall as the whites,
  * outer corners 18dp so they sit inside the 28dp frame.
  */
 @Composable
@@ -251,13 +251,6 @@ private fun Modifier.keyPress(enabled: Boolean, description: String, onPress: ((
         }
     }
 }
-
-/**
- * Builds a keyboard view of [count] consecutive white keys starting at the white key at
- * [startIndex] of [whiteMidis] (all 52 white keys of an 88-key piano).
- */
-fun octaveWhiteIndices(whiteMidis: List<Int>, startIndex: Int, count: Int): List<Int> =
-    whiteMidis.subList(startIndex, (startIndex + count).coerceAtMost(whiteMidis.size))
 
 /** Which of the given white-key midis have a black key right above them (and are not the last key). */
 fun blackPositions(whiteMidis: List<Int>, topMidi: Int = 108): List<Pair<Int, Int>> =

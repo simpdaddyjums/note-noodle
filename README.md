@@ -1,7 +1,7 @@
 # Note Noodle: Interval Ear Training
 
-An interval ear-training app (launcher label "Note Noodle"; the icon is the design's bold diagonal twist: a blue and a coral-red noodle crossing on sunshine yellow, grape where they overlap) built from the "Ear training app" Claude Design
-(https://claude.ai/artifact/RN2pB6nEgHbk9RcS6WmYFN) with the Recess design system.
+An interval ear-training app for Android. The icon is a blue and a coral-red noodle twisting
+across a sunshine-yellow tile, grape where they overlap.
 
 Kotlin Multiplatform + Compose Multiplatform. Android builds today; the iOS targets are
 declared behind a flag so the same `commonMain` UI and logic can ship on iPhone later.
@@ -18,7 +18,7 @@ bundled sounds and fonts keep their own licenses (listed under Sounds below and 
 
 ## What is in the app
 
-Version 1.1.1 (`com.notenoodle.app`, version code 3; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
+Version 1.1.2 (`com.notenoodle.app`, version code 4; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
 
 - **Home**: Interval training, Melodies, Auto mode, Piano and Settings (the candy cards), a small "?" button that opens
   Why intervals matter, a "Keep going" card
@@ -103,7 +103,7 @@ composeApp/
                            Voice (expect: the spoken answers in Auto mode),
                            Licks.kt (the 60 opening/hold tunes), TapMusic.kt (which lick plays next)
     platform/              Prefs, requestOrientation, openUrl, applySystemBars, keepScreenOn (expect)
-    ui/theme/              Recess tokens, light/dark colors, Poppins and Baloo 2 type scale
+    ui/theme/              palette, light/dark colors, Poppins and Baloo 2 type scale
     ui/components/         Keyboard, Controls (pills, switches, segmented control), CheatSheet,
                            Brand, Bubbles, Sparkles, Motion
     ui/screens/            Home, Lessons, Intro, Training, Complete, Piano, Settings, About, AboutMe,

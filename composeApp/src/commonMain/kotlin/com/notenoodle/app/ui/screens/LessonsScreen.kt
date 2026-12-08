@@ -1,11 +1,7 @@
 package com.notenoodle.app.ui.screens
 
 import androidx.compose.foundation.background
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
-import com.notenoodle.app.ui.components.bounceIn
-import com.notenoodle.app.ui.components.fadeIn
-import com.notenoodle.app.ui.components.popIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.notenoodle.app.model.SEMIS
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +37,8 @@ import com.notenoodle.app.model.Category
 import com.notenoodle.app.model.Lesson
 import com.notenoodle.app.model.LessonStatus
 import com.notenoodle.app.model.Lessons
+import com.notenoodle.app.model.MelodyBook
+import com.notenoodle.app.model.MelodyLevel
 import com.notenoodle.app.ui.components.BackIcon
 import com.notenoodle.app.ui.components.BookIcon
 import com.notenoodle.app.ui.components.Card
@@ -49,11 +46,11 @@ import com.notenoodle.app.ui.components.CheatSheet
 import com.notenoodle.app.ui.components.CheatSheetButton
 import com.notenoodle.app.ui.components.CheckIcon
 import com.notenoodle.app.ui.components.DashedPill
+import com.notenoodle.app.ui.components.LensDisc
 import com.notenoodle.app.ui.components.LockIcon
 import com.notenoodle.app.ui.components.Pill
-import com.notenoodle.app.ui.components.PinnedBack
-import com.notenoodle.app.ui.components.LensDisc
 import com.notenoodle.app.ui.components.PillButton
+import com.notenoodle.app.ui.components.PinnedBack
 import com.notenoodle.app.ui.components.PlayIcon
 import com.notenoodle.app.ui.components.PrimaryButton
 import com.notenoodle.app.ui.components.ProgressBar
@@ -61,12 +58,14 @@ import com.notenoodle.app.ui.components.RestartIcon
 import com.notenoodle.app.ui.components.RoundIconButton
 import com.notenoodle.app.ui.components.SectionHeading
 import com.notenoodle.app.ui.components.Tag
+import com.notenoodle.app.ui.components.bounceIn
+import com.notenoodle.app.ui.components.fadeIn
 import com.notenoodle.app.ui.components.juicy
+import com.notenoodle.app.ui.components.popIn
 import com.notenoodle.app.ui.theme.Brand
-import com.notenoodle.app.model.MelodyBook
-import com.notenoodle.app.model.MelodyLevel
 import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
+import kotlinx.coroutines.launch
 
 @Composable
 fun LessonsScreen(state: AppState) {

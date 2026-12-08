@@ -1,13 +1,13 @@
 # Releasing Note Noodle on Google Play
 
-Version 1.1.1 (version code 3), app id and Kotlin package `com.notenoodle.app`, target SDK 36, min SDK 26.
+Version 1.1.2 (version code 4), app id and Kotlin package `com.notenoodle.app`, target SDK 36, min SDK 26.
 The release build is shrunk with R8 (about 8 MB instead of 18 MB) and was clicked through on
 the emulator on 2026-12-05 with no crashes.
 
 ## Before the first upload: decide these
 
-- [x] About me has no links and no ads line for 1.0 (the social buttons' code is still in
-      `AboutMeScreen.kt`, unused, for later). If ads are added later, the Ads answer, Data safety
+- [x] About me has no links and no ads line for 1.0 (links can be added later in
+      `AboutMeScreen.kt`). If ads are added later, the Ads answer, Data safety
       and the privacy policy all have to change first.
 - [x] App id is `com.notenoodle.app`. It can never change after the first upload.
 - [ ] **Website and privacy policy.** `site/` is the whole notenoodle.app website, plain HTML

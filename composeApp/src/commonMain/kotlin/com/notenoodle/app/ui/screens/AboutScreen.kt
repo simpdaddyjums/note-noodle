@@ -2,22 +2,18 @@ package com.notenoodle.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import com.notenoodle.app.ui.components.bounceIn
 import androidx.compose.foundation.layout.Arrangement
-import com.notenoodle.app.ui.components.popIn
-import com.notenoodle.app.ui.components.fadeIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,7 +56,10 @@ import com.notenoodle.app.ui.components.PrimaryButton
 import com.notenoodle.app.ui.components.RoundIconButton
 import com.notenoodle.app.ui.components.TogetherIcon
 import com.notenoodle.app.ui.components.WhiteKey
+import com.notenoodle.app.ui.components.bounceIn
+import com.notenoodle.app.ui.components.fadeIn
 import com.notenoodle.app.ui.components.juicy
+import com.notenoodle.app.ui.components.popIn
 import com.notenoodle.app.ui.theme.AppColors
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type

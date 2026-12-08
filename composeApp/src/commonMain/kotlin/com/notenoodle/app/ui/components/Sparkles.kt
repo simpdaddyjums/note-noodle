@@ -25,22 +25,18 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import com.notenoodle.app.ui.theme.Brand
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** One tap's worth of floating bubbles, in root coordinates. */
 class Burst(val center: Offset, val colors: List<Color>, val startNanos: Long, val seed: Int, val confetti: Boolean)
@@ -212,31 +208,6 @@ fun Modifier.juicy(color: Color? = null, squish: Float = 0.93f, sound: Boolean =
                 }
             }
         }
-}
-
-/**
- * For playable decorations (the toy piano): [onPress] fires on touch-down, [onHold] once if the
- * finger stays put past the hold threshold. The pointer is claimed so the screen-wide handler
- * does not also fire.
- */
-fun Modifier.pressOrHold(sparkles: SparkleState?, onPress: () -> Unit, onHold: () -> Unit): Modifier = this.pointerInput(onPress, onHold) {
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        sparkles?.claim(down.id.value)
-        onPress()
-        val slop = viewConfiguration.touchSlop
-        var moved = false; var held = false
-        var lastUptime = down.uptimeMillis
-        while (true) {
-            val waitFor = if (moved || held) Long.MAX_VALUE else (HOLD_MS - (lastUptime - down.uptimeMillis)).coerceAtLeast(1)
-            val event = withTimeoutOrNull(waitFor) { awaitPointerEvent() }
-            if (event == null) { held = true; onHold(); continue }
-            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-            lastUptime = change.uptimeMillis
-            if ((change.position - down.position).getDistance() > slop) moved = true
-            if (!change.pressed) break
-        }
-    }
 }
 
 /**

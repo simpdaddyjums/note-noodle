@@ -1,10 +1,10 @@
 package com.notenoodle.app
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import android.content.res.Configuration
 import com.notenoodle.app.platform.AppContext
 import com.notenoodle.app.platform.Prefs
 import com.notenoodle.app.platform.applySystemBars

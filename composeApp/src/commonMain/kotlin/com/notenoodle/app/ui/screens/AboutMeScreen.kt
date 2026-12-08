@@ -1,11 +1,7 @@
 package com.notenoodle.app.ui.screens
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import com.notenoodle.app.ui.components.bounceIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,10 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,18 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.AppState
 import com.notenoodle.app.audio.Lick
@@ -50,6 +36,7 @@ import com.notenoodle.app.ui.components.Bubble
 import com.notenoodle.app.ui.components.FloatingBubbles
 import com.notenoodle.app.ui.components.LensDisc
 import com.notenoodle.app.ui.components.RoundIconButton
+import com.notenoodle.app.ui.components.bounceIn
 import com.notenoodle.app.ui.components.juicy
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type
@@ -93,7 +80,7 @@ fun AboutMeScreen(state: AppState) {
     }
     DisposableEffect(Unit) { onDispose { player.hush() } }
 
-    // The design's About board: back + label, a bubble strip, the greeting, a "free forever" card,
+    // About me: back + label, a bubble strip, the greeting, a "free forever" card,
     // and nothing else for now (no links until there is somewhere to send people).
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight * 1.15f
@@ -189,63 +176,3 @@ fun AboutMeScreen(state: AppState) {
     }
 }
 
-/**
- * A full-width pill from the design: the name on the left and a big tilted glyph bleeding off the
- * right edge, the same playful treatment as the Home cards.
- */
-@Composable
-private fun SocialButton(name: String, color: Color, modifier: Modifier, onClick: () -> Unit, glyph: @Composable () -> Unit) {
-    Box(
-        modifier.fillMaxWidth().heightIn(min = 72.dp).juicy(color, squish = 0.96f).clip(RoundedCornerShape(30.dp)).background(color)
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        Box(Modifier.align(Alignment.CenterEnd).offset(x = 30.dp, y = (-4).dp).size(108.dp)) { glyph() }
-        Text(name, style = Type.heading(20, 26), color = Brand.InkOnColor, modifier = Modifier.align(Alignment.CenterStart).padding(start = 26.dp))
-    }
-}
-
-/** A teal screen with a pale play triangle, tilted back. */
-@Composable
-private fun YouTubeGlyph() {
-    Canvas(Modifier.fillMaxSize()) {
-        val u = size.width / 120f
-        rotate(-12f) {
-            drawRoundRect(Brand.Teal, Offset(12 * u, 28 * u), Size(96 * u, 66 * u), CornerRadius(24 * u))
-            val p = Path().apply { moveTo(50 * u, 44 * u); lineTo(50 * u, 78 * u); lineTo(80 * u, 61 * u); close() }
-            drawPath(p, Brand.TealLight)
-            drawPath(p, Brand.TealLight, style = Stroke(6 * u, join = StrokeJoin.Round))
-        }
-    }
-}
-
-/** An orange speech bubble with three pale dots, tilted forward. */
-@Composable
-private fun TwitterGlyph() {
-    Canvas(Modifier.fillMaxSize()) {
-        val u = size.width / 120f
-        rotate(10f) {
-            drawRoundRect(Brand.Orange, Offset(10 * u, 26 * u), Size(100 * u, 66 * u), CornerRadius(16 * u))
-            val tail = Path().apply { moveTo(36 * u, 90 * u); lineTo(36 * u, 112 * u); lineTo(60 * u, 92 * u); close() }
-            drawPath(tail, Brand.Orange)
-            val dot = Color(0xFFFFE2C6)
-            listOf(40f, 60f, 80f).forEach { x -> drawCircle(dot, 7 * u, Offset(x * u, 59 * u)) }
-        }
-    }
-}
-
-/** A grape upvote arrow with a pale bar, tilted back. */
-@Composable
-private fun RedditGlyph() {
-    Canvas(Modifier.fillMaxSize()) {
-        val u = size.width / 120f
-        rotate(-14f) {
-            val p = Path().apply {
-                moveTo(60 * u, 18 * u); lineTo(100 * u, 60 * u); lineTo(78 * u, 60 * u); lineTo(78 * u, 100 * u)
-                lineTo(42 * u, 100 * u); lineTo(42 * u, 60 * u); lineTo(20 * u, 60 * u); close()
-            }
-            drawPath(p, Brand.Grape)
-            drawPath(p, Brand.Grape, style = Stroke(12 * u, join = StrokeJoin.Round))
-            drawRoundRect(Brand.GrapeLight, Offset(54 * u, 62 * u), Size(12 * u, 30 * u), CornerRadius(6 * u))
-        }
-    }
-}

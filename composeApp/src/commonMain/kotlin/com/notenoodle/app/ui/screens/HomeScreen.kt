@@ -1,12 +1,15 @@
 package com.notenoodle.app.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import com.notenoodle.app.ui.components.SparkleState
-import com.notenoodle.app.ui.components.HOLD_MS
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,42 +22,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.RepeatMode
-import kotlin.math.PI
-import kotlin.math.sin
-import kotlin.math.cos
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
-import com.notenoodle.app.audio.steps
-import com.notenoodle.app.model.Instrument
-import com.notenoodle.app.model.MIDDLE_C
-import com.notenoodle.app.model.SEMIS
-import com.notenoodle.app.ui.components.LocalSparkles
-import com.notenoodle.app.ui.components.rootBounds
-import com.notenoodle.app.ui.components.TwistLogo
-import com.notenoodle.app.ui.components.FloatingBubbles
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +42,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -74,14 +52,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.AppState
 import com.notenoodle.app.Screen
-import com.notenoodle.app.ui.components.juicy
+import com.notenoodle.app.audio.steps
+import com.notenoodle.app.model.Instrument
+import com.notenoodle.app.model.MIDDLE_C
+import com.notenoodle.app.model.SEMIS
+import com.notenoodle.app.ui.components.FloatingBubbles
+import com.notenoodle.app.ui.components.HOLD_MS
+import com.notenoodle.app.ui.components.LocalSparkles
 import com.notenoodle.app.ui.components.LocalTapSound
 import com.notenoodle.app.ui.components.PillButton
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
+import com.notenoodle.app.ui.components.SparkleState
+import com.notenoodle.app.ui.components.TwistLogo
+import com.notenoodle.app.ui.components.juicy
+import com.notenoodle.app.ui.components.rootBounds
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private const val ENTER_START_MS = 250L
 
@@ -98,7 +86,6 @@ fun HomeScreen(state: AppState) {
         if (play) logoProgress.animateTo(1f, tween(1500, easing = LinearEasing))   // the shaping happens inside the drawing
     }
     val rects = remember { Array<androidx.compose.ui.geometry.Rect?>(9) { null } }
-    val cardColors = listOf(Brand.Sunshine, Brand.Coral, Brand.Mint, Brand.Sky)
     LaunchedEffect(Unit) {
         if (!play) {
             // back from another screen: everything settles in lightly, top to bottom
@@ -235,7 +222,7 @@ private fun heroBar(midi: Int): Int? {
 private fun HeroCard(sounding: Set<Int>, heroH: androidx.compose.ui.unit.Dp, onNote: (Int) -> Unit, onHold: () -> Unit, sparkles: com.notenoodle.app.ui.components.SparkleState?) {
     val c = colors
     val lit = remember(sounding) { sounding.mapNotNull { heroBar(it) }.toSet() }
-    val k = heroH / 220.dp                      // the design drew this at 220dp tall; scale everything inside
+    val k = heroH / 220.dp                      // laid out at 220dp tall; scale everything inside
     Box(Modifier.fillMaxWidth().height(heroH).clip(RoundedCornerShape(32.dp * k.coerceAtLeast(0.7f))).background(c.surface)) {
         FloatingBubbles(sounding, Modifier.fillMaxWidth().height(heroH), scaleY = k, onNote = onNote)
         Box(
@@ -354,27 +341,6 @@ private fun AutoIcon() {
         val p = Path().apply { moveTo(cx - 10 * s, cy - 16 * s); lineTo(cx + 17 * s, cy); lineTo(cx - 10 * s, cy + 16 * s); close() }
         drawPath(p, Brand.Sunshine)
         drawPath(p, Brand.Sunshine, style = Stroke(14 * s, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-    }
-}
-
-/** A lit bulb in orange with ink base, tilted like the other card icons. */
-@Composable
-private fun BulbIcon() {
-    Canvas(Modifier.fillMaxSize().rotate(-10f)) {
-        val s = size.width / 120f
-        val cx = 60 * s; val cy = 52 * s
-        // rays
-        for (i in 0 until 5) {
-            rotate(degrees = -60f + i * 30f, pivot = Offset(cx, cy)) {
-                drawRoundRect(Brand.Sunshine, Offset(cx - 3 * s, cy - 50 * s), Size(6 * s, 14 * s), CornerRadius(3 * s))
-            }
-        }
-        drawCircle(Brand.Orange, 28 * s, Offset(cx, cy))
-        drawCircle(Brand.Sunshine, 10 * s, Offset(cx - 8 * s, cy - 8 * s))
-        drawRoundRect(Brand.Orange, Offset(cx - 13 * s, cy + 20 * s), Size(26 * s, 20 * s), CornerRadius(5 * s))
-        drawRoundRect(Brand.InkOnColor, Offset(cx - 14 * s, cy + 38 * s), Size(28 * s, 8 * s), CornerRadius(4 * s))
-        drawRoundRect(Brand.InkOnColor, Offset(cx - 11 * s, cy + 48 * s), Size(22 * s, 7 * s), CornerRadius(3.5f * s))
-        drawRoundRect(Brand.InkOnColor, Offset(cx - 6 * s, cy + 57 * s), Size(12 * s, 6 * s), CornerRadius(3 * s))
     }
 }
 

@@ -1,16 +1,16 @@
 package com.notenoodle.app.ui.screens
 
-import com.notenoodle.app.ui.components.bounceIn
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -22,21 +22,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import com.notenoodle.app.ui.components.PrimaryButton
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.AppState
-import com.notenoodle.app.ui.components.TutorialPopup
 import com.notenoodle.app.model.Instrument
 import com.notenoodle.app.model.LabelMode
 import com.notenoodle.app.model.MIDDLE_C
@@ -53,19 +45,22 @@ import com.notenoodle.app.ui.components.MiniKeyboard
 import com.notenoodle.app.ui.components.PillButton
 import com.notenoodle.app.ui.components.PillSwitch
 import com.notenoodle.app.ui.components.PinnedBack
+import com.notenoodle.app.ui.components.PlayIcon
 import com.notenoodle.app.ui.components.RotateIcon
 import com.notenoodle.app.ui.components.RoundIconButton
 import com.notenoodle.app.ui.components.Segmented
 import com.notenoodle.app.ui.components.Tag
+import com.notenoodle.app.ui.components.TutorialPopup
 import com.notenoodle.app.ui.components.WHITE_MIDIS
 import com.notenoodle.app.ui.components.WhiteKey
 import com.notenoodle.app.ui.components.blackPositions
+import com.notenoodle.app.ui.components.bounceIn
 import com.notenoodle.app.ui.theme.Brand
-import com.notenoodle.app.ui.components.PlayIcon
 import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
 import com.notenoodle.app.ui.theme.solidFor
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val C4_INDEX = WHITE_MIDIS.indexOf(MIDDLE_C)
 

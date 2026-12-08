@@ -27,7 +27,7 @@ import com.notenoodle.app.res.poppins_regular
 import com.notenoodle.app.res.poppins_semibold
 import org.jetbrains.compose.resources.Font
 
-/** The Recess palette: candy pills on lavender. */
+/** The palette: candy pills on lavender. */
 object Brand {
     val Sunshine = Color(0xFFFFC93C)
     val Coral = Color(0xFFFF6B5E)
@@ -40,7 +40,6 @@ object Brand {
     val InkOnColor = Color(0xFF1E1A3A)
     val White = Color(0xFFFFFFFF)
     val Teal = Color(0xFF1FA8A2)
-    val TealDark = Color(0xFF0E5C59)
     val TealLight = Color(0xFFD6F5F2)
     val Raspberry = Color(0xFFE8467F)
     val RaspberryLight = Color(0xFFFFD6E5)
@@ -183,7 +182,7 @@ fun AppTheme(dark: Boolean, content: @Composable () -> Unit) {
     }
 }
 
-/** Text styles from the Recess type scale, with the pixel sizes the design used. */
+/** The type scale. */
 object Type {
     @Composable fun display(size: Int = 48, line: Int = 52) = TextStyle(fontFamily = LocalHeadFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
     @Composable fun title(size: Int = 32, line: Int = 38) = TextStyle(fontFamily = LocalHeadFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)

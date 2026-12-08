@@ -1,28 +1,24 @@
 package com.notenoodle.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import com.notenoodle.app.ui.components.bounceIn
-import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.notenoodle.app.AppState
 import com.notenoodle.app.Screen
 import com.notenoodle.app.audio.PlayPhase
+import com.notenoodle.app.model.ACCIDENTAL_SEMIS
 import com.notenoodle.app.model.DeckBuilder
 import com.notenoodle.app.model.INTERVAL_PHRASE
 import com.notenoodle.app.model.LessonKey
@@ -46,9 +43,8 @@ import com.notenoodle.app.model.Lessons
 import com.notenoodle.app.model.MIDDLE_C
 import com.notenoodle.app.model.SCALE_NOTE_NAMES
 import com.notenoodle.app.model.SEMIS
-import com.notenoodle.app.model.octaveName
-import com.notenoodle.app.model.ACCIDENTAL_SEMIS
 import com.notenoodle.app.model.blackAfterIndex
+import com.notenoodle.app.model.octaveName
 import com.notenoodle.app.model.semiLabel
 import com.notenoodle.app.model.semiNote
 import com.notenoodle.app.ui.components.Badge
@@ -57,19 +53,20 @@ import com.notenoodle.app.ui.components.Card
 import com.notenoodle.app.ui.components.CheatSheet
 import com.notenoodle.app.ui.components.CheatSheetButton
 import com.notenoodle.app.ui.components.CloseIcon
-import com.notenoodle.app.ui.components.PairCircles
 import com.notenoodle.app.ui.components.Keyboard
+import com.notenoodle.app.ui.components.PairCircles
 import com.notenoodle.app.ui.components.PlayIcon
 import com.notenoodle.app.ui.components.PrimaryButton
 import com.notenoodle.app.ui.components.ProgressBar
 import com.notenoodle.app.ui.components.RoundIconButton
 import com.notenoodle.app.ui.components.Tag
 import com.notenoodle.app.ui.components.WhiteKey
+import com.notenoodle.app.ui.components.bounceIn
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
-import com.notenoodle.app.ui.theme.solidFor
 import com.notenoodle.app.ui.theme.onSolid
+import com.notenoodle.app.ui.theme.solidFor
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)

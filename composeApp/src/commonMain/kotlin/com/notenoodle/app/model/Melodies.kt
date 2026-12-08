@@ -102,7 +102,6 @@ object MelodyBook {
 
     // ---- The few tunes at the end of each lesson section (in C, short enough for the piano's range) ----
     private val GOD_REST = tune("godrest", "God Rest Ye Merry, Gentlemen", "English carol, 1700s", "0 0 7 7 5 3 2 0", "1 1 1 1 1 1 1 2", minor = true)
-    private val DRUNKEN = tune("sailor", "Drunken Sailor", "Sea shanty, 1800s", "7 7 7 7 7 7 7 0 3 7", "1 0.5 0.5 1 0.5 0.5 1 1 1 1", minor = true)
     private val GREENSLEEVES = tune("greensleeves", "Greensleeves", "English folk song, 1500s", "0 3 5 7 8 7 5 2", "1 2 1 1.5 0.5 1 2 1", minor = true)
     private val HABANERA = tune("habanera", "Habanera (Carmen)", "Georges Bizet, 1875", "12 11 10 10 9 8 7", "0.75 0.25 0.5 0.5 0.75 0.25 1", minor = true)
     private val ENTERTAINER = tune("entertainer", "The Entertainer", "Scott Joplin, 1902", "2 3 4 12 4 12 4 12", "0.5 0.5 0.5 1 0.5 1 0.5 2.5")

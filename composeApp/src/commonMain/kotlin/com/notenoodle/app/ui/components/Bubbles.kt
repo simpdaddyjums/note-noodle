@@ -25,7 +25,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * One floating bubble, in the design's drawing units (a 342-wide strip). [listens] are scale
+ * One floating bubble, in drawing units of a 342-wide strip. [listens] are scale
  * degrees (0..7) that make it swell; [inside] names a bigger bubble it overlaps, and the lens
  * between them takes [insideFill].
  */
@@ -54,7 +54,7 @@ fun degreeOf(midi: Int): Int {
 private val DEGREE_OF_PC = intArrayOf(0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6)
 
 /**
- * Draws [bubbles] scaled to the canvas: x by width/342, y and radii by [scaleY] (1 = the design's
+ * Draws [bubbles] scaled to the canvas: x by width/342, y and radii by [scaleY] (1 = a
  * 100-tall strip). They breathe and wander slowly on a clock that never wraps, swell and brighten
  * when a listened note is sounding, and a tap on one plays its first listened degree.
  */

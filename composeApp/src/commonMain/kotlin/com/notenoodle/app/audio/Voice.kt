@@ -1,8 +1,8 @@
 package com.notenoodle.app.audio
 
+import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.coroutines.resume
 
 /**
  * The calm voice that names a note in Auto mode. Every answer and every "key and scale" title is a
