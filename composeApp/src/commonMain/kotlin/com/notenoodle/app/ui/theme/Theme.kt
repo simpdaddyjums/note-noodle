@@ -194,7 +194,7 @@ object Type {
     @Composable fun strong(size: Int = 16, line: Int = 24) = TextStyle(fontFamily = LocalFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.SemiBold)
     @Composable fun bold(size: Int = 14, line: Int = 20) = TextStyle(fontFamily = LocalFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Bold)
     /** The Home menu cards, a touch larger than headings. */
-    @Composable fun menu(size: Int = 22) = TextStyle(fontFamily = LocalHeadFont.current, fontSize = (size * 1.12f).sp, lineHeight = (size * 1.12f + 6).sp, fontWeight = FontWeight.SemiBold)
+    @Composable fun menu(size: Int = 22) = TextStyle(fontFamily = LocalHeadFont.current, fontSize = (size * 1.3f).sp, lineHeight = (size * 1.3f + 6).sp, fontWeight = FontWeight.SemiBold)
     @Composable fun caption(size: Int = 12, line: Int = 16) = TextStyle(fontFamily = LocalFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Medium)
 }
 

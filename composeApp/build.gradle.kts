@@ -57,8 +57,8 @@ android {
         applicationId = "com.notenoodle.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.1.1"
     }
 
     // Release signing: the upload key is described in keystore.properties (never committed, see
