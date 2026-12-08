@@ -104,12 +104,6 @@ fun glyphOn(bg: Color): Color = when (bg) {
 /** The glyph colour the enclosing round button or disc picked for its background. */
 val LocalGlyph = androidx.compose.runtime.staticCompositionLocalOf { Brand.Grape }
 
-/** A small white shine in a bubble's upper left. Use sparingly, only where something should draw the eye, and never over a symbol. */
-fun androidx.compose.ui.graphics.drawscope.DrawScope.bubbleShine(c: Offset = Offset(size.width / 2f, size.height / 2f), r: Float = size.minDimension / 2f) {
-    drawCircle(Brand.White.copy(alpha = 0.85f), r * 0.16f, Offset(c.x - r * 0.46f, c.y - r * 0.46f))
-    drawCircle(Brand.White.copy(alpha = 0.85f), r * 0.08f, Offset(c.x - r * 0.18f, c.y - r * 0.66f))
-}
-
 @Composable
 fun BackIcon(color: Color = LocalGlyph.current, size: Dp = 22.dp) {
     Canvas(Modifier.size(size)) {

@@ -8,7 +8,7 @@ declared behind a flag so the same `commonMain` UI and logic can ship on iPhone 
 
 ## What is in the app
 
-Version 1.0 (`com.notenoodle.app`, version code 1; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
+Version 1.1 (`com.notenoodle.app`, version code 2; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
 
 - **Home**: Interval training, Melodies, Auto mode, Piano and Settings (the candy cards), a small "?" button that opens
   Why intervals matter, a "Keep going" card

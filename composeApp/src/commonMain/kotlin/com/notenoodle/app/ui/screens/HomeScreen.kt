@@ -340,8 +340,6 @@ private fun NotesIcon() {
         val beam = Path().apply { moveTo(47 * s, 30 * s); lineTo(100 * s, 18 * s); lineTo(100 * s, 36 * s); lineTo(47 * s, 48 * s); close() }
         drawPath(beam, col)
         drawPath(beam, col, style = Stroke(5 * s, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-        // one shine on each note head, on the side away from its stem
-        drawCircle(Brand.White, 4 * s, Offset(30 * s, 88 * s)); drawCircle(Brand.White, 4 * s, Offset(74 * s, 78 * s))
     }
 }
 
@@ -353,8 +351,6 @@ private fun AutoIcon() {
         // same centre and reach as the Settings cog, so the card trims both the same way
         val cx = 60 * s; val cy = 64 * s
         drawCircle(Brand.Raspberry, 44 * s, Offset(cx, cy))
-        // one shine on the bubble, well away from the play triangle
-        drawCircle(Brand.White, 4 * s, Offset(cx - 28 * s, cy - 28 * s))
         val p = Path().apply { moveTo(cx - 10 * s, cy - 16 * s); lineTo(cx + 17 * s, cy); lineTo(cx - 10 * s, cy + 16 * s); close() }
         drawPath(p, Brand.Sunshine)
         drawPath(p, Brand.Sunshine, style = Stroke(14 * s, join = androidx.compose.ui.graphics.StrokeJoin.Round))
@@ -394,7 +390,6 @@ private fun GearIcon() {
         }
         drawCircle(Brand.Raspberry, 34 * s, Offset(cx, cy))
         drawCircle(Brand.RaspberryLight, 13 * s, Offset(cx, cy))
-        drawCircle(Brand.White, 4 * s, Offset(cx - 16 * s, cy - 16 * s))
     }
 }
 

@@ -1,6 +1,6 @@
 # Releasing Note Noodle on Google Play
 
-Version 1.0 (version code 1), app id and Kotlin package `com.notenoodle.app`, target SDK 36, min SDK 26.
+Version 1.1 (version code 2), app id and Kotlin package `com.notenoodle.app`, target SDK 36, min SDK 26.
 The release build is shrunk with R8 (about 8 MB instead of 18 MB) and was clicked through on
 the emulator on 2026-12-05 with no crashes.
 
