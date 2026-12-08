@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.AppState
+import com.notenoodle.app.ui.components.TutorialPopup
 import com.notenoodle.app.Screen
 import com.notenoodle.app.audio.say
 import com.notenoodle.app.model.AutoConfig
@@ -128,6 +129,21 @@ private fun sliderColors() = colors.let { c ->
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AutoScreen(state: AppState) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        AutoScreenBody(state)
+        TutorialPopup(
+            state, "tutAuto", "Auto mode",
+            listOf(
+                "Hands-free ear training. Pick a key and a scale, press Start and put the phone down.",
+                "The app plays the scale once, then a note at a time. Say which note you think it is before the calm voice tells you. You score yourself with stars at the end. Tap About for the full story.",
+            ),
+            Brand.Mint,
+        ) { fg -> PlayIcon(fg, 30.dp) }
+    }
+}
+
+@Composable
+private fun AutoScreenBody(state: AppState) {
     val c = colors
     val cfg = state.autoConfig
     val voice = remember { state.voice }               // starts the phone's speech engine while the menu is read
@@ -145,7 +161,7 @@ fun AutoScreen(state: AppState) {
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RoundIconButton(Brand.Orange, "Back to home", onClick = { state.pop() }) { BackIcon() }
+                RoundIconButton(Brand.Mint, "Back to home", onClick = { state.pop() }) { BackIcon() }
                 Column(Modifier.weight(1f)) {
                     Text("Auto mode", style = Type.title(28, 34), color = c.head)
                     Text("Hands-free: listen, guess, hear the answer", style = Type.caption(), color = c.muted)
@@ -233,7 +249,7 @@ fun AutoScreen(state: AppState) {
             }
 
             // Every scored session in the key and scale picked above, newest first.
-            val history = state.autoHistory(cfg.key, cfg.scale)
+            val history by remember(cfg.key, cfg.scale) { androidx.compose.runtime.derivedStateOf { state.autoHistory(cfg.key, cfg.scale) } }
             Section("Your history in ${cfg.title}", 7) {
                 Card(gap = 10.dp) {
                     if (history.isEmpty()) {
@@ -260,7 +276,7 @@ fun AutoScreen(state: AppState) {
                 }
             }
         }
-        PinnedBack(scroll, Brand.Orange, "Back to home", title = "Auto mode") { state.pop() }
+        PinnedBack(scroll, Brand.Mint, "Back to home", title = "Auto mode") { state.pop() }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(c.canvas).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp)) {
             PrimaryButton("Start · ${cfg.title} · ${cfg.timeLabel.lowercase()}", Modifier.fillMaxWidth(), 56.dp) { state.push(Screen.AutoRun) }
         }
@@ -278,7 +294,7 @@ fun AutoAboutScreen(state: AppState) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RoundIconButton(Brand.Orange, "Back to Auto mode", onClick = { state.pop() }) { BackIcon() }
+                RoundIconButton(Brand.Mint, "Back to Auto mode", onClick = { state.pop() }) { BackIcon() }
                 Text("About Auto mode", style = Type.title(28, 34), color = c.head)
             }
             AboutCard(1, "What it is",
@@ -307,7 +323,7 @@ fun AutoAboutScreen(state: AppState) {
                 }
             }
         }
-        PinnedBack(scroll, Brand.Orange, "Back to Auto mode", title = "About Auto mode") { state.pop() }
+        PinnedBack(scroll, Brand.Mint, "Back to Auto mode", title = "About Auto mode") { state.pop() }
     }
 }
 
@@ -446,13 +462,13 @@ fun AutoRunScreen(state: AppState) {
 
     Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RoundIconButton(Brand.Orange, "End the session", onClick = { end() }) { CloseIcon() }
+            RoundIconButton(Brand.Mint, "End the session", onClick = { end() }) { CloseIcon() }
             Column(Modifier.weight(1f)) {
                 Text(cfg.title.replaceFirstChar { it.uppercase() }, style = Type.heading(), color = c.head, maxLines = 1)
                 Text("${cfg.instrument.label} · ${if (count == 1) "1 note" else "$count notes"} so far", style = Type.caption(), color = c.muted)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(if (cfg.infinite) clock(elapsedMs) else clock(limitMs - elapsedMs + 999), style = Type.heading(), color = c.head)
+                Text(remember(cfg.infinite, limitMs) { androidx.compose.runtime.derivedStateOf { if (cfg.infinite) clock(elapsedMs) else clock(limitMs - elapsedMs + 999) } }.value, style = Type.heading(), color = c.head)
                 Text(if (cfg.infinite) "Infinite" else "left", style = Type.caption(), color = c.muted)
             }
         }
@@ -518,7 +534,7 @@ fun AutoScoreScreen(state: AppState, total: Int, seconds: Int) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth().bounceIn(0), horizontalArrangement = Arrangement.End) {
-            RoundIconButton(Brand.Orange, "Close without scoring", onClick = { state.popTo(Screen.Auto) }) { CloseIcon() }
+            RoundIconButton(Brand.Mint, "Close without scoring", onClick = { state.popTo(Screen.Auto) }) { CloseIcon() }
         }
         Column(Modifier.fillMaxWidth().bounceIn(1, distance = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(150.dp).clip(CircleShape).background(Brand.Sunshine), contentAlignment = Alignment.Center) {

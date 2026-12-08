@@ -74,7 +74,7 @@ fun CompleteScreen(state: AppState, session: LessonSession) {
         val k = ((maxHeight - 520.dp) / 180.dp).coerceIn(0.55f, 1f)       // 1 on tall phones, smaller on short ones
         Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp * k)) {
             Row(Modifier.fillMaxWidth().bounceIn(0), horizontalArrangement = Arrangement.End) {
-                RoundIconButton(Brand.Sunshine, "Close", onClick = { state.popTo(Screen.Lessons) }) { CloseIcon() }
+                RoundIconButton(Brand.Coral, "Close", onClick = { state.popTo(Screen.Lessons) }) { CloseIcon() }
             }
             Column(Modifier.fillMaxWidth().bounceIn(1, distance = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp * k)) {
                 // The badge from the design: a sunshine disc with satellite circles whose overlaps take a third colour.

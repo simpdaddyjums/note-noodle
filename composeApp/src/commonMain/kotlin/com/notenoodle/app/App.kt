@@ -3,8 +3,16 @@ package com.notenoodle.app
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -117,7 +125,9 @@ class AppState(private val prefs: Prefs, engine: AudioEngine, scope: CoroutineSc
     fun releaseVoice() { voiceOrNull?.release(); voiceOrNull = null }
 
     fun updateAuto(change: (AutoConfig) -> AutoConfig) {
-        autoConfig = change(autoConfig).also { it.save(prefs) }
+        val new = change(autoConfig)
+        if (new == autoConfig) return
+        autoConfig = new.also { it.save(prefs) }
     }
 
     private var melodyVersion by mutableStateOf(0)
@@ -134,8 +144,8 @@ class AppState(private val prefs: Prefs, engine: AudioEngine, scope: CoroutineSc
         melodyVersion++
     }
 
-    /** Level 1 is always open; each later one opens when the level before it has been finished. */
-    fun melodyUnlocked(level: Int): Boolean = level <= 1 || settings.unlockAll || melodyBest(level - 1) != null
+    /** All three difficulties are open from the start; pick whichever suits. */
+    fun melodyUnlocked(level: Int): Boolean = true
 
     val stack = mutableStateListOf<Screen>(Screen.Home)
 
@@ -168,6 +178,9 @@ class AppState(private val prefs: Prefs, engine: AudioEngine, scope: CoroutineSc
     /** One-time notices ("seen.<key>"). */
     fun hasSeen(key: String): Boolean = prefs.get("seen.$key") == "1"
     fun markSeen(key: String) { prefs.put("seen.$key", "1") }
+
+    /** Brings every first-time tutorial back. */
+    fun resetTutorials() { com.notenoodle.app.ui.components.TUTORIAL_KEYS.forEach { prefs.put("seen.$it", "0") } }
 
     fun resetSettings() {
         settings = AppSettings().also { it.save(prefs) }
@@ -241,8 +254,34 @@ fun App() {
     AppTheme(dark = dark) {
         BackHandler(enabled = state.stack.size > 1) { state.pop() }
         CompositionLocalProvider(LocalSparkles provides sparkles, LocalTapSound provides (if (musical) null else tapSound)) {
-            Box(Modifier.fillMaxSize().background(colors.canvas)) {
-                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).then(if (musical) Modifier else Modifier.tapAnywhere(sparkles, tapSound))) {
+            BoxWithConstraints(Modifier.fillMaxSize().background(colors.canvas).windowInsetsPadding(WindowInsets.safeDrawing)) {
+                // The screens were drawn for a phone. On a tablet everything is scaled up so it never looks
+                // tiny: an upright tablet becomes a big phone, and a sideways one (Android may not keep the
+                // app upright on large screens) is scaled by its height, with the screens switching to
+                // their wide, two-column layouts. The Piano keeps its own sizing.
+                val sideways = maxWidth > maxHeight * 1.15f
+                val scale = when {
+                    screen is Screen.Piano -> 1f
+                    sideways -> (maxHeight / 620.dp).coerceIn(1f, 1.5f)
+                    else -> minOf(maxWidth / 430.dp, maxHeight / 900.dp).coerceIn(1f, 1.6f)
+                }
+                val base = LocalDensity.current
+                val columnPx = with(base) { maxWidth.toPx() }
+                CompositionLocalProvider(LocalDensity provides Density(base.density * scale, base.fontScale)) {
+                Box(
+                    // Sideways, single-column screens stop at a comfortable width so nothing turns into a
+                    // long, fat bar; the two-column screens get more room, the Piano all of it.
+                    Modifier.align(Alignment.Center).fillMaxHeight().width(with(LocalDensity.current) {
+                        val cap = when {
+                            !sideways || screen is Screen.Piano -> Dp.Infinity
+                            screen is Screen.Home || screen is Screen.AboutMe -> 1100.dp
+                            screen is Screen.Lessons -> 1000.dp
+                            else -> 760.dp
+                        }
+                        minOf(columnPx.toDp(), cap)
+                    })
+                        .then(if (musical) Modifier else Modifier.tapAnywhere(sparkles, tapSound)),
+                ) {
                     Crossfade(targetState = screen, label = "screen") { s ->
                         when (s) {
                             Screen.Home -> HomeScreen(state)
@@ -262,8 +301,9 @@ fun App() {
                             is Screen.MelodyPlay -> MelodyPlayScreen(state, s.level, s.run)
                         }
                     }
+                    SparkleOverlay(sparkles)
                 }
-                SparkleOverlay(sparkles)
+                }
             }
         }
     }

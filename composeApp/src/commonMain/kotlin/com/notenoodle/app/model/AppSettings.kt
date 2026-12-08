@@ -19,7 +19,7 @@ data class AppSettings(
     val autoPlayNext: Boolean = true,
     /** How many times a new question plays on its own before you answer (the play button plays once). */
     val autoRepeats: Int = 3,
-    val unlockAll: Boolean = false,
+    val unlockAll: Boolean = true,
     /** Press-and-hold anywhere plays a short well-known lick on a surprise instrument. */
     val holdArpeggio: Boolean = true,
     /** The lick that plays while the Home screen bounces in. */
@@ -43,7 +43,7 @@ data class AppSettings(
         prefs.put("questions", questionsPerLesson.toString())
         prefs.put("autoPlayNext", autoPlayNext.toString())
         prefs.put("autoRepeats", autoRepeats.toString())
-        prefs.put("unlockAll", unlockAll.toString())
+        prefs.put("unlockAllLessons", unlockAll.toString())
         prefs.put("holdArpeggio", holdArpeggio.toString())
         prefs.put("startupSound", startupSound.toString())
         prefs.put("startupVolume", startupVolume.toString())
@@ -65,7 +65,7 @@ data class AppSettings(
                 questionsPerLesson = prefs.get("questions")?.toIntOrNull() ?: d.questionsPerLesson,
                 autoPlayNext = prefs.get("autoPlayNext")?.toBooleanStrictOrNull() ?: d.autoPlayNext,
                 autoRepeats = prefs.get("autoRepeats")?.toIntOrNull()?.coerceIn(1, 5) ?: d.autoRepeats,
-                unlockAll = prefs.get("unlockAll")?.toBooleanStrictOrNull() ?: d.unlockAll,
+                unlockAll = prefs.get("unlockAllLessons")?.toBooleanStrictOrNull() ?: d.unlockAll,
                 holdArpeggio = prefs.get("holdArpeggio")?.toBooleanStrictOrNull() ?: d.holdArpeggio,
                 startupSound = prefs.get("startupSound")?.toBooleanStrictOrNull() ?: d.startupSound,
                 startupVolume = prefs.get("startupVolume")?.toIntOrNull() ?: d.startupVolume,

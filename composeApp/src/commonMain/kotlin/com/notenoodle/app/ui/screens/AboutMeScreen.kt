@@ -3,12 +3,15 @@ package com.notenoodle.app.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.notenoodle.app.ui.components.bounceIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -93,22 +96,23 @@ fun AboutMeScreen(state: AppState) {
     // The design's About board: back + label, a bubble strip, the greeting, a "free forever" card,
     // and nothing else for now (no links until there is somewhere to send people).
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val tight = maxHeight < 720.dp
-        val bubbleH = (maxHeight * 0.16f).coerceIn(104.dp, 150.dp)
+        val wide = maxWidth > maxHeight * 1.15f
+        val tight = !wide && maxHeight < 860.dp
+        val bubbleH = (maxHeight * 0.14f).coerceIn(90.dp, 150.dp)
         val gap = if (tight) 12.dp else 18.dp
-        Column(
-            Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = if (tight) 20.dp else 28.dp),
-            verticalArrangement = Arrangement.spacedBy(gap),
-        ) {
+        val back: @Composable () -> Unit = {
             Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 RoundIconButton(Brand.Mint, "Back to home", onClick = { state.pop() }) { BackIcon() }
                 Text("About", style = Type.strong(), color = c.muted)
             }
-            // bubbles that drift, overlap, and swell with the tune
-            // the bubbles take whatever height the words leave, so the page is always full
-            BoxWithConstraints(Modifier.bounceIn(1).fillMaxWidth().weight(1f).heightIn(min = bubbleH).clip(RoundedCornerShape(32.dp)).background(c.surface)) {
-                FloatingBubbles(player.sounding, Modifier.fillMaxSize(), bubbles = ABOUT_BUBBLES, scaleY = maxHeight / 100.dp, radiusScale = (maxHeight / 100.dp * 0.8f).coerceAtMost(2.4f), wanderDp = 5f)
+        }
+        // bubbles that drift, overlap, and swell with the tune
+        val bubbles: @Composable (Modifier, androidx.compose.ui.unit.Dp) -> Unit = { mod, h ->
+            Box(mod.bounceIn(1).fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.surface)) {
+                FloatingBubbles(player.sounding, Modifier.fillMaxSize(), bubbles = ABOUT_BUBBLES, scaleY = h / 100.dp, radiusScale = (h / 100.dp).coerceAtMost(1.6f), wanderDp = 5f)
             }
+        }
+        val hello: @Composable () -> Unit = {
             Column(Modifier.bounceIn(2), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Hi, I'm Jess.", style = Type.display(if (tight) 44 else 56, if (tight) 48 else 62), color = c.head)
                 Text(
@@ -116,8 +120,36 @@ fun AboutMeScreen(state: AppState) {
                     style = Type.body(if (tight) 18 else 22, if (tight) 26 else 32), color = c.ink,
                 )
             }
+        }
+        val more: @Composable (Modifier) -> Unit = { mod ->
+            Column(mod.bounceIn(3), verticalArrangement = Arrangement.spacedBy(if (tight) 10.dp else 14.dp)) {
+                Text(
+                    "Every lesson starts on C, so you always have a note to measure from. Take it slow, listen " +
+                        "twice, and play the notes on the piano until they stick.",
+                    style = Type.body(if (tight) 16 else 18, if (tight) 24 else 27), color = c.muted,
+                )
+                Text(
+                    "Note Noodle works offline, with no account and no ads, and it never collects your data.",
+                    style = Type.body(if (tight) 16 else 18, if (tight) 24 else 27), color = c.muted,
+                )
+                // questions go to the app's own inbox
+                Row(
+                    Modifier.padding(top = 4.dp).juicy(c.grape, squish = 0.95f).clip(RoundedCornerShape(999.dp)).background(c.surface)
+                        .clickable(role = Role.Button) { openUrl("mailto:contact@notenoodle.app") }
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(Brand.Coral))
+                    Column {
+                        Text("Questions or ideas?", style = Type.label(12, 16), color = c.muted)
+                        Text("contact@notenoodle.app", style = Type.strong(), color = c.head)
+                    }
+                }
+            }
+        }
+        val free: @Composable () -> Unit = {
             Row(
-                Modifier.bounceIn(3).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brand.Sunshine).padding(horizontal = 24.dp, vertical = if (tight) 18.dp else 26.dp),
+                Modifier.bounceIn(4).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brand.Sunshine).padding(horizontal = 24.dp, vertical = if (tight) 18.dp else 26.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 LensDisc(Brand.Coral, 52.dp, pair = Brand.Sky to Brand.Grape) { }
@@ -125,6 +157,33 @@ fun AboutMeScreen(state: AppState) {
                     Text("Free forever", style = Type.heading(22, 28), color = Brand.InkOnColor)
                     Text("Note Noodle will always be free to use.", style = Type.label(16, 22), color = Brand.InkOnColor)
                 }
+            }
+        }
+        if (wide) {
+            // Sideways tablet: the bubbles and greeting on the left, the rest on the right.
+            Row(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                    back()
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) { bubbles(Modifier.fillMaxSize(), maxHeight) }
+                    hello()
+                }
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically)) {
+                    more(Modifier)
+                    Box(Modifier.height(8.dp))
+                    free()
+                }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = if (tight) 20.dp else 28.dp),
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                back()
+                bubbles(Modifier.height(bubbleH), bubbleH)
+                hello()
+                // the extra lines scroll if a small phone runs out of room
+                more(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                free()
             }
         }
     }

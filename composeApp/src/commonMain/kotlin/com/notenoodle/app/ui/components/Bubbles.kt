@@ -48,8 +48,10 @@ val HERO_BUBBLES: List<Bubble> = listOf(
 fun degreeOf(midi: Int): Int {
     val pc = midi.mod(12)
     if (pc == 0 && midi >= MIDDLE_C + 12) return 7
-    return listOf(0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6)[pc]
+    return DEGREE_OF_PC[pc]
 }
+
+private val DEGREE_OF_PC = intArrayOf(0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6)
 
 /**
  * Draws [bubbles] scaled to the canvas: x by width/342, y and radii by [scaleY] (1 = the design's
@@ -68,14 +70,14 @@ fun FloatingBubbles(
     onNote: ((Int) -> Unit)? = null,
 ) {
     val lit = remember(sounding) { sounding.map { degreeOf(it) }.toSet() }
-    var clock by remember { mutableStateOf(0f) }
+    // The clock and glows are read only while drawing, so the frame loop redraws the canvas without recomposing.
+    val clock = remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) {
         val t0 = withFrameNanos { it }
-        while (true) withFrameNanos { now -> clock = (now - t0) / 1e9f }
+        while (true) withFrameNanos { now -> clock.value = (now - t0) / 1e9f }
     }
-    val ph = clock / 12f * 2f * PI.toFloat()
-    val glows = bubbles.map { b ->
-        animateFloatAsState(if (b.listens.any { it in lit }) 1f else 0f, spring(dampingRatio = 0.45f, stiffness = 420f), label = "bubble").value
+    val glowStates = bubbles.map { b ->
+        animateFloatAsState(if (b.listens.any { it in lit }) 1f else 0f, spring(dampingRatio = 0.45f, stiffness = 420f), label = "bubble")
     }
     val hits = remember { ArrayList<Triple<Offset, Float, Int>>() }
     Canvas(
@@ -85,20 +87,21 @@ fun FloatingBubbles(
             } else Modifier,
         ),
     ) {
+        val ph = clock.value / 12f * 2f * PI.toFloat()
         hits.clear()
         val sx = size.width / 342f
         val ky = scaleY * density
         fun pulse(i: Int) = 1f + 0.045f * sin(ph * (1f + i * 0.37f) + i)
         fun wander(i: Int) = Offset(sin(ph * (0.8f + i * 0.21f) + i * 1.3f) * wanderDp.dp.toPx(), cos(ph * (0.6f + i * 0.17f) + i * 0.7f) * (wanderDp * 0.8f).dp.toPx())
         fun centre(i: Int) = Offset(bubbles[i].cx * sx, bubbles[i].cy * ky) + wander(i)
-        fun radius(i: Int) = bubbles[i].r * radiusScale * density * (1f + 0.18f * glows[i]) * pulse(i)
+        fun radius(i: Int) = bubbles[i].r * radiusScale * density * (1f + 0.18f * glowStates[i].value) * pulse(i)
         bubbles.forEachIndexed { i, b ->
-            val g = glows[i]
+            val g = glowStates[i].value
             val fill = lerp(b.color, Brand.White, 0.35f * g)
             val host = b.inside
             val insidePair = host?.let { centre(it) to radius(it) }
             drawLensCircle(centre(i), radius(i), fill, insidePair, if (host != null) lerp(b.insideFill, Brand.White, 0.35f * g) else fill)
-            hits.add(0, Triple(centre(i), radius(i), b.listens.first()))
+            if (onNote != null) hits.add(0, Triple(centre(i), radius(i), b.listens.first()))
         }
     }
 }

@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import com.notenoodle.app.ui.components.PrimaryButton
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.AppState
+import com.notenoodle.app.ui.components.TutorialPopup
 import com.notenoodle.app.model.Instrument
 import com.notenoodle.app.model.LabelMode
 import com.notenoodle.app.model.MIDDLE_C
@@ -60,6 +61,7 @@ import com.notenoodle.app.ui.components.WHITE_MIDIS
 import com.notenoodle.app.ui.components.WhiteKey
 import com.notenoodle.app.ui.components.blackPositions
 import com.notenoodle.app.ui.theme.Brand
+import com.notenoodle.app.ui.components.PlayIcon
 import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
 import com.notenoodle.app.ui.theme.solidFor
@@ -73,6 +75,21 @@ private fun cStarts(count: Int): List<Int> =
 
 @Composable
 fun PianoScreen(state: AppState) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        PianoScreenBody(state)
+        TutorialPopup(
+            state, "tutPiano", "The piano",
+            listOf(
+                "A free piano with colored keys. Tap or hold a key to hear it, and slide your finger across for a glissando.",
+                "Drag the little piano strip to jump between octaves, turn note names on or off in Settings, and pick a different sound below. Turn your phone sideways for a wider keyboard.",
+            ),
+            Brand.Sky,
+        ) { fg -> PlayIcon(fg, 30.dp) }
+    }
+}
+
+@Composable
+private fun PianoScreenBody(state: AppState) {
     val c = colors
     val settings = state.settings
     val player = state.player
@@ -138,7 +155,7 @@ fun PianoScreen(state: AppState) {
         }
         val header: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RoundIconButton(Brand.Coral, "Back to home", onClick = { state.pop() }) { BackIcon() }
+                RoundIconButton(Brand.Sky, "Back to home", onClick = { state.pop() }) { BackIcon() }
                 Text("Piano", style = Type.title(if (land) 26 else 32), color = c.head)
                 if (land) Tag(rangeText, c.surface, c.ink, height = 32.dp)
                 Box(Modifier.weight(1f))
@@ -203,6 +220,6 @@ fun PianoScreen(state: AppState) {
             }
         }
 
-        if (!land) PinnedBack(scroll, Brand.Coral, "Back to home", title = "Piano") { state.pop() }
+        if (!land) PinnedBack(scroll, Brand.Sky, "Back to home", title = "Piano") { state.pop() }
     }
 }

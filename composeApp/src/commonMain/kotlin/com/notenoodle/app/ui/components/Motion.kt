@@ -2,6 +2,7 @@ package com.notenoodle.app.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -34,4 +35,26 @@ fun Modifier.bounceIn(order: Int = 0, distance: Dp = 28.dp): Modifier {
         val s = 1f - 0.04f * t
         scaleX = s; scaleY = s
     }
+}
+
+/** A card that pops in with a springy overshoot: it grows from small, settles with a wobble and fades in. */
+@Composable
+fun Modifier.popIn(): Modifier {
+    val v = remember { Animatable(1f) }
+    LaunchedEffect(Unit) { v.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = 320f)) }
+    return graphicsLayer {
+        val t = v.value
+        val s = 1f - 0.28f * t
+        scaleX = s; scaleY = s
+        translationY = t * 60.dp.toPx()
+        alpha = (1f - t * 2f).coerceIn(0f, 1f)
+    }
+}
+
+/** A dim backdrop that fades in. */
+@Composable
+fun Modifier.fadeIn(): Modifier {
+    val v = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { v.animateTo(1f, tween(220)) }
+    return graphicsLayer { alpha = v.value }
 }

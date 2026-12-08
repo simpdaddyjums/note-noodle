@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import com.notenoodle.app.ui.components.bounceIn
 import androidx.compose.foundation.layout.Arrangement
+import com.notenoodle.app.ui.components.popIn
+import com.notenoodle.app.ui.components.fadeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -305,9 +308,9 @@ fun AboutScreen(state: AppState) {
         PinnedBack(scroll, Brand.Sky, "Back to home", title = "Why intervals matter") { state.pop() }
         val t = openTerm
         if (t != null) {
-            Box(Modifier.fillMaxSize().background(c.scrim).clickable(role = Role.Button) { openTerm = null }.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(role = Role.Button) { openTerm = null }.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surface).clickable(enabled = false) {}
+                    Modifier.popIn().fillMaxWidth().widthIn(max = 520.dp).clip(RoundedCornerShape(28.dp)).background(c.surface).clickable(enabled = false) {}
                         .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

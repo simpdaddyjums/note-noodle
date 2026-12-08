@@ -131,7 +131,7 @@ fun TrainingScreen(state: AppState, key: LessonKey) {
         verticalArrangement = Arrangement.spacedBy(if (tight) 12.dp else 18.dp),
     ) {
         Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RoundIconButton(Brand.Sunshine, "Quit lesson", onClick = { state.popTo(Screen.Lessons) }) { CloseIcon() }
+            RoundIconButton(Brand.Coral, "Quit lesson", onClick = { state.popTo(Screen.Lessons) }) { CloseIcon() }
             val done = qIndex + (if (answered) 1 else 0)
             ProgressBar(done / session.total.toFloat(), height = 14.dp, track = c.surface, modifier = Modifier.weight(1f))
             Text("${qIndex + 1}/${session.total}", style = Type.label())

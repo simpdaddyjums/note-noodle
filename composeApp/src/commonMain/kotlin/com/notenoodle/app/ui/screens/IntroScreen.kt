@@ -5,6 +5,9 @@ import androidx.compose.foundation.clickable
 import com.notenoodle.app.ui.components.bounceIn
 import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Arrangement
+import com.notenoodle.app.ui.components.popIn
+import com.notenoodle.app.ui.components.fadeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -164,7 +167,7 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
             verticalArrangement = Arrangement.spacedBy(if (tight) 12.dp else 18.dp),
         ) {
             Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RoundIconButton(Brand.Sunshine, "Back to lessons", onClick = { state.pop() }) { CloseIcon() }
+                RoundIconButton(Brand.Coral, "Back to lessons", onClick = { state.pop() }) { CloseIcon() }
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                     steps.indices.forEach { i ->
                         Box(Modifier.width(if (i == stepIndex) 24.dp else 8.dp).height(8.dp).clip(Pill).background(if (i == stepIndex) c.grape else c.dot))
@@ -336,12 +339,12 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
         }
 
         if (popup) {
-            Box(Modifier.fillMaxSize().background(c.scrim).clickable(enabled = false) {}.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(enabled = false) {}.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surface).padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),
+                    Modifier.popIn().fillMaxWidth().widthIn(max = 520.dp).clip(RoundedCornerShape(28.dp)).background(c.surface).padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Box(Modifier.size(72.dp).clip(CircleShape).background(Brand.Sunshine), contentAlignment = Alignment.Center) { BookIcon(Brand.InkOnColor, 36.dp) }
+                    Box(Modifier.size(72.dp).clip(CircleShape).background(Brand.Sunshine), contentAlignment = Alignment.Center) { BookIcon(Brand.Grape, 36.dp) }
                     Text("You can replay this", style = Type.heading(), color = c.head)
                     Text(
                         "Once you finish this lesson, a booklet button appears on its card. Tap it to hear this tutorial again. Practicing the lesson later goes straight to the questions.",

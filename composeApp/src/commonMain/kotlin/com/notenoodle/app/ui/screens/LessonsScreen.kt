@@ -1,18 +1,23 @@
 package com.notenoodle.app.ui.screens
 
 import androidx.compose.foundation.background
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import com.notenoodle.app.ui.components.bounceIn
+import com.notenoodle.app.ui.components.fadeIn
+import com.notenoodle.app.ui.components.popIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -69,15 +74,18 @@ fun LessonsScreen(state: AppState) {
     val progress = state.progress
     val unlockAll = state.settings.unlockAll
     var sheet by remember { mutableStateOf(false) }
+    var intro by remember { mutableStateOf(!state.hasSeen("intervalsIntro")) }
     var advice by remember { mutableStateOf(!state.hasSeen("takeYourTime")) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val scroll = rememberScrollState()
-    Box(Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val wide = maxWidth > maxHeight * 1.15f
     Column(
         Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RoundIconButton(Brand.Sunshine, "Back to home", onClick = { state.pop() }) { BackIcon() }
+            RoundIconButton(Brand.Coral, "Back to home", onClick = { state.pop() }) { BackIcon() }
             Column(Modifier.weight(1f)) {
                 Text("Interval training", style = Type.title(28, 34), color = c.head)
                 Text("Every question starts on C", style = Type.caption(), color = c.muted)
@@ -106,8 +114,9 @@ fun LessonsScreen(state: AppState) {
             }
         }
 
-        Category.entries.forEachIndexed { ci, cat ->
-            Card(Modifier.bounceIn(2 + ci), padding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), gap = 12.dp) {
+        // On a sideways tablet the sections sit two to a row.
+        val sections: @Composable (Int, Category, Modifier) -> Unit = { ci, cat, mod ->
+            Card(mod.bounceIn(2 + ci), padding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), gap = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     LensDisc(cat.color, 48.dp) { fg -> Text("${cat.num}", style = Type.cardTitle(), color = fg) }
                     Column(Modifier.weight(1f)) {
@@ -125,6 +134,16 @@ fun LessonsScreen(state: AppState) {
                 }
             }
         }
+        if (wide) {
+            Category.entries.withIndex().chunked(2).forEach { pair ->
+                Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    pair.forEach { (ci, cat) -> sections(ci, cat, Modifier.weight(1f).fillMaxHeight()) }
+                    if (pair.size == 1) Box(Modifier.weight(1f))
+                }
+            }
+        } else {
+            Category.entries.forEachIndexed { ci, cat -> sections(ci, cat, Modifier) }
+        }
 
         Column(Modifier.bounceIn(2 + Category.entries.size), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionHeading("More levels coming")
@@ -134,19 +153,50 @@ fun LessonsScreen(state: AppState) {
             }
         }
     }
-    PinnedBack(scroll, Brand.Sunshine, "Back to home", title = "Interval training") { state.pop() }
-    if (advice) {
-        Box(Modifier.fillMaxSize().background(c.scrim).clickable(enabled = false) {}.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
+    PinnedBack(scroll, Brand.Coral, "Back to home", title = "Interval training") { state.pop() }
+    if (intro) {
+        // The very first time Interval training opens: what an interval is and why it matters, short.
+        Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(enabled = false) {}.padding(16.dp), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
             Column(
-                Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(c.surface)
+                Modifier.popIn().fillMaxWidth().widthIn(max = 520.dp).heightIn(max = 640.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(c.surface)
+                    .verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                LensDisc(Brand.Coral, 80.dp, pair = Brand.Sunshine to Brand.Sky) { }
+                Text("What's an interval?", style = Type.heading(), color = c.head, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(
+                    "An interval is the distance between two notes. Every song you know is a chain of intervals.",
+                    style = Type.body(16, 24), color = c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Text(
+                    "Why it matters: if your ear can name them, you can play tunes by ear, sing in tune, hear what chords are doing and learn music much faster.",
+                    style = Type.body(15, 22), color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                PillButton("Hear one: C up to G", Modifier.fillMaxWidth(), 52.dp, background = c.track, textStyle = Type.strong(15, 22), leading = { PlayIcon(c.grape, 14.dp) }) {
+                    scope.launch {
+                        val inst = state.settings.instrument
+                        state.player.hush()
+                        state.player.note(inst, 60, 700)
+                        kotlinx.coroutines.delay(800)
+                        state.player.note(inst, 67, 1100)
+                    }
+                }
+                Text("Every question here starts on C, then a second note, so you learn each interval by how it sounds.", style = Type.caption(), color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                PrimaryButton("Let's go", Modifier.fillMaxWidth().padding(top = 4.dp), 56.dp) { state.markSeen("intervalsIntro"); state.player.hush(); intro = false }
+            }
+        }
+    } else if (advice) {
+        Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(enabled = false) {}.padding(16.dp), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
+            Column(
+                Modifier.popIn().fillMaxWidth().widthIn(max = 520.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(c.surface)
                     .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 LensDisc(Brand.Sunshine, 80.dp) { fg -> com.notenoodle.app.ui.components.TogetherIcon(fg, 36.dp) }
                 Text("Take your time", style = Type.heading(), color = c.head)
                 Text(
-                    "It's highly recommended to get a lesson to 10 out of 10, and to do that a few times in a row, before moving on. " +
-                        "An interval you can always name is worth more than five you half know. There's no rush.",
+                    "Every lesson is open. If you are a beginner, do them in order: get a lesson to 10 out of 10, a few times in a row, before moving on, " +
+                        "because an interval you can always name is worth more than five you half know. If you already have an ear for this, feel free to skip ahead. There's no rush.",
                     style = Type.body(15, 22), color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 PrimaryButton("Got it", Modifier.fillMaxWidth().padding(top = 4.dp), 56.dp) { state.markSeen("takeYourTime"); advice = false }
@@ -171,7 +221,7 @@ private fun LessonRow(state: AppState, lesson: Lesson, status: LessonStatus) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         when (status) {
             LessonStatus.DONE -> {
-                StatusDisc(Brand.Mint) { CheckIcon(Brand.InkOnColor, 18.dp) }
+                StatusDisc(Brand.Mint) { CheckIcon(Brand.White, 18.dp) }
                 val best = progress.result(key)
                 Column(
                     Modifier.weight(1f).clickable(role = Role.Button) { state.push(Screen.Training(key, restart = true)) },
@@ -183,7 +233,7 @@ private fun LessonRow(state: AppState, lesson: Lesson, status: LessonStatus) {
             }
             LessonStatus.IN_PROGRESS -> {
                 val s = progress.session(key)!!
-                StatusDisc(Brand.Sunshine) { PlayIcon(Brand.InkOnColor, 14.dp) }
+                StatusDisc(Brand.Sunshine) { PlayIcon(Brand.Grape, 14.dp) }
                 Column(
                     Modifier.weight(1f).clickable(role = Role.Button) { state.push(Screen.Training(key)) }
                         .semantics { contentDescription = "Resume ${lesson.title}, ${s.answered}/${s.total}" },
@@ -234,7 +284,7 @@ private fun SectionMelodyRow(state: AppState, level: MelodyLevel, open: Boolean)
             .then(if (open) Modifier.juicy(c.grape, squish = 0.97f).clickable(role = Role.Button) { state.push(Screen.MelodyPlay(level.num)) } else Modifier),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (open) StatusDisc(Brand.Lilac) { PlayIcon(Brand.White, 14.dp) } else StatusDisc(c.track) { LockIcon(c.muted) }
+        if (open) StatusDisc(Brand.Sunshine) { PlayIcon(Brand.Grape, 14.dp) } else StatusDisc(c.track) { LockIcon(c.muted) }
         Column(Modifier.weight(1f)) {
             Text(level.title, style = Type.strong(15, 22))
             Text(

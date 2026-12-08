@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -88,12 +89,29 @@ fun RoundIconButton(
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
-        content = icon,
-    )
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalGlyph provides glyphOn(background)) { icon() }
+    }
+}
+
+/** The bright palette colour a glyph wears on a palette background: grape on the warm yellows, white elsewhere. */
+fun glyphOn(bg: Color): Color = when (bg) {
+    Brand.Sunshine, Brand.Pink, Brand.TealLight, Brand.GrapeLight, Brand.RaspberryLight -> Brand.Grape
+    Brand.Grape, Brand.Teal, Brand.Raspberry -> Brand.Sunshine
+    else -> Brand.White
+}
+
+/** The glyph colour the enclosing round button or disc picked for its background. */
+val LocalGlyph = androidx.compose.runtime.staticCompositionLocalOf { Brand.Grape }
+
+/** A small white shine in a bubble's upper left. Use sparingly, only where something should draw the eye, and never over a symbol. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.bubbleShine(c: Offset = Offset(size.width / 2f, size.height / 2f), r: Float = size.minDimension / 2f) {
+    drawCircle(Brand.White.copy(alpha = 0.85f), r * 0.16f, Offset(c.x - r * 0.46f, c.y - r * 0.46f))
+    drawCircle(Brand.White.copy(alpha = 0.85f), r * 0.08f, Offset(c.x - r * 0.18f, c.y - r * 0.66f))
 }
 
 @Composable
-fun BackIcon(color: Color = Brand.InkOnColor, size: Dp = 22.dp) {
+fun BackIcon(color: Color = LocalGlyph.current, size: Dp = 22.dp) {
     Canvas(Modifier.size(size)) {
         val s = this.size.width
         val p = Path().apply { moveTo(s * 0.62f, s * 0.25f); lineTo(s * 0.38f, s * 0.5f); lineTo(s * 0.62f, s * 0.75f) }
@@ -111,7 +129,7 @@ fun ForwardIcon(color: Color, size: Dp = 18.dp) {
 }
 
 @Composable
-fun CloseIcon(color: Color = Brand.InkOnColor, size: Dp = 20.dp) {
+fun CloseIcon(color: Color = LocalGlyph.current, size: Dp = 20.dp) {
     Canvas(Modifier.size(size)) {
         val s = this.size.width
         val w = s * 0.12f
@@ -208,13 +226,16 @@ fun SheetIcon(color: Color, size: Dp = 20.dp) {
     }
 }
 
-/** Two overlapping discs: the "listen to them together" glyph. */
+/** Two overlapping palette bubbles, coral and sky with a grape lens: the "listen to them together" glyph. */
 @Composable
-fun TogetherIcon(color: Color, size: Dp = 32.dp) {
+fun TogetherIcon(@Suppress("UNUSED_PARAMETER") color: Color = Brand.Grape, size: Dp = 32.dp) {
     Canvas(Modifier.size(size)) {
-        val s = this.size.width
-        drawCircle(color, s * 0.25f, Offset(s * 0.33f, s * 0.5f))
-        drawCircle(color.copy(alpha = 0.55f), s * 0.25f, Offset(s * 0.67f, s * 0.5f))
+        val s = this.size.width; val r = s * 0.27f
+        val l = Offset(s * 0.33f, s * 0.5f); val rt = Offset(s * 0.67f, s * 0.5f)
+        drawLensCircle(rt, r, Brand.Sky, inside = l to r, insideFill = Brand.Grape)
+        drawCircle(Brand.Coral, r, l)
+        val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(l.x - r, l.y - r, l.x + r, l.y + r)) }
+        clipPath(clip) { drawCircle(Brand.Grape, r, rt) }
     }
 }
 

@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -41,7 +42,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** One tap's worth of swirls, in root coordinates. */
+/** One tap's worth of floating bubbles, in root coordinates. */
 class Burst(val center: Offset, val colors: List<Color>, val startNanos: Long, val seed: Int, val confetti: Boolean)
 
 /** Holds the live bursts; any element can add one and the overlay at the root draws them. */
@@ -54,7 +55,7 @@ class SparkleState {
     private val claimed = ArrayDeque<Long>()
     fun claim(pointerId: Long) { claimed.addLast(pointerId); while (claimed.size > 8) claimed.removeFirst() }
     fun isClaimed(pointerId: Long): Boolean = pointerId in claimed
-    /** A tap gets swirls one time in [TAP_BURST_ODDS]; [force] skips the roll (the caller already rolled). */
+    /** A tap gets bubbles one time in [TAP_BURST_ODDS]; [force] skips the roll (the caller already rolled). */
     fun burst(center: Offset, color: Color?, force: Boolean = false) {
         if (!force && Random.nextInt(TAP_BURST_ODDS) != 0) return
         val palette = CANDY.shuffled(Random(center.x.toInt() * 31 + center.y.toInt()))
@@ -72,12 +73,28 @@ val LocalTapSound = staticCompositionLocalOf<TapSound?> { null }
 /** How long a press must last before it counts as a hold. */
 const val HOLD_MS = 420L
 
-/** Swirls are a rare treat: one tap in [TAP_BURST_ODDS], one hold in [HOLD_BURST_ODDS]. */
-const val TAP_BURST_ODDS = 40
-const val HOLD_BURST_ODDS = 6
+/** Floating bubbles are a small treat: one tap in [TAP_BURST_ODDS], one hold in [HOLD_BURST_ODDS]. */
+const val TAP_BURST_ODDS = 20
+const val HOLD_BURST_ODDS = 3
+
+/** The colour two see-through bubbles make where they overlap, like the lenses elsewhere in the app. */
+private fun mixColor(a: Color, b: Color): Color {
+    val pair = setOf(a, b)
+    fun has(x: Color, y: Color) = x in pair && y in pair
+    return when {
+        a == b -> androidx.compose.ui.graphics.lerp(a, Brand.Grape, 0.35f)
+        has(Brand.Sunshine, Brand.Sky) -> Brand.Mint
+        has(Brand.Coral, Brand.Sky) || has(Brand.Sky, Brand.Pink) -> Brand.Grape
+        has(Brand.Sunshine, Brand.Coral) || has(Brand.Sunshine, Brand.Pink) -> Brand.Orange
+        has(Brand.Coral, Brand.Lilac) || has(Brand.Lilac, Brand.Orange) -> Brand.Pink
+        has(Brand.Sky, Brand.Lilac) || has(Brand.Mint, Brand.Lilac) -> Brand.Grape
+        has(Brand.Sunshine, Brand.Mint) -> Brand.Mint.copy(green = 0.85f)
+        else -> Color(a.red * b.red, a.green * b.green, a.blue * b.blue)   // see-through paint over paint
+    }
+}
 
 private val CANDY = listOf(Brand.Coral, Brand.Sunshine, Brand.Mint, Brand.Sky, Brand.Lilac, Brand.Orange, Brand.Pink)
-private const val DURATION_NS = 820_000_000L
+private const val DURATION_NS = 1_400_000_000L
 
 /** Draws every live burst. Sits on top of the whole app; it has no pointer input, so taps pass through. */
 @Composable
@@ -111,43 +128,36 @@ fun SparkleOverlay(state: SparkleState) {
                     drawRoundRect(col, Offset(x - w / 2, y - 2f * d), Size(w, 4f * d), CornerRadius(2f * d))
                 }
             }
-            val n = 3
+            // A small cluster of bubbles floats up from the finger, the same round bubbles as the hero
+            // card: each rises high on its own path, swaying left and right, swells, then fades. Where two
+            // overlap, the overlap takes the colour the two would make as see-through paint.
+            val n = 4 + rnd.nextInt(3)
+            val centres = ArrayList<Offset>(n)
+            val radii = ArrayList<Float>(n)
+            val cols = ArrayList<Color>(n)
+            var alpha = 0f
             for (i in 0 until n) {
-                // Each gust starts a beat after the last, leaves in its own direction and spins as it goes.
-                val tt = ((t - i * 0.06f) / (1f - 2 * 0.06f)).coerceIn(0f, 1f)
-                if (tt <= 0f) continue
-                val easeT = 1f - (1f - tt) * (1f - tt) * (1f - tt)
-                val fadeT = if (tt < 0.6f) 1f else (1f - (tt - 0.6f) / 0.4f)
-                val dirDeg = -90f + i * (360f / n) + rnd.nextFloat() * 50f - 25f
-                val dir = dirDeg * (PI / 180f).toFloat()
-                val spin = if (rnd.nextBoolean()) 1f else -1f
-                val wobble = sin(tt * 8f + i) * 3f * d                          // a little side-to-side drift
-                val travel = (12f + 58f * easeT) * d
-                val headX = b.center.x + cos(dir) * travel - sin(dir) * wobble
-                val headY = b.center.y + sin(dir) * travel + cos(dir) * wobble - 10f * d * easeT * easeT
-                val size = (5f + 6f * easeT) * d * (1f - 0.25f * tt)
-                val col = b.colors[i % b.colors.size].copy(alpha = fadeT)
-                // The curl draws itself on from the tail (first 40%), then erases from the tail (last 55%),
-                // while the coil keeps turning: phase advances with time so the spiral visibly spins.
-                val drawOn = (tt / 0.4f).coerceIn(0f, 1f)
-                val eraseFrom = ((tt - 0.45f) / 0.55f).coerceIn(0f, 1f)
-                val uStart = eraseFrom * 0.95f
-                val uEnd = drawOn
-                if (uEnd <= uStart) continue
-                val phase = spin * (3.0f * PI.toFloat() * tt)                       // 1.5 turns over its life
-                val path = Path()
-                val steps = 30
-                var first = true
-                for (k in 0..steps) {
-                    val u = uStart + (uEnd - uStart) * k / steps
-                    val ang = dir + PI.toFloat() + spin * (u * 3.0f * PI.toFloat()) + phase   // 1.5 tight turns
-                    val rad = size * (1f - 0.85f * u)                                // spiral inward toward the head
-                    val trail = (1f - u) * (1f - u) * 16f * d * easeT * (1f - eraseFrom)
-                    val x = headX + cos(ang) * rad - cos(dir) * trail
-                    val y = headY + sin(ang) * rad - sin(dir) * trail
-                    if (first) { path.moveTo(x, y); first = false } else path.lineTo(x, y)
-                }
-                drawPath(path, col, style = Stroke(width = (2.6f - 1.5f * tt) * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                val delay = i * 0.06f
+                val tt = ((t - delay) / (1f - delay)).coerceIn(0f, 1f)
+                val startX = (rnd.nextFloat() - 0.5f) * 30f * d
+                val rise = (150f + rnd.nextFloat() * 130f) * d
+                val sway = (14f + rnd.nextFloat() * 14f) * d
+                val swayK = 7f + rnd.nextFloat() * 5f
+                val swayPhase = rnd.nextFloat() * 6.28f
+                val size = 8f + rnd.nextFloat() * 14f
+                val easeT = 1f - (1f - tt) * (1f - tt)
+                val x = b.center.x + startX + sin(tt * swayK + swayPhase) * sway * (0.3f + 0.7f * tt)
+                val y = b.center.y - rise * easeT
+                val grow = if (tt <= 0f) 0f else if (tt < 0.2f) tt / 0.2f else 1f - 0.25f * (tt - 0.2f) / 0.8f
+                centres += Offset(x, y); radii += size * d * grow; cols += b.colors[i % b.colors.size]
+            }
+            alpha = if (t < 0.7f) 0.95f else 0.95f * (1f - (t - 0.7f) / 0.3f)
+            for (i in 0 until n) if (radii[i] > 0f) drawCircle(cols[i].copy(alpha = alpha), radii[i], centres[i])
+            // the overlaps, painted on top in the mixed colour
+            for (i in 0 until n) for (j in i + 1 until n) {
+                if (radii[i] <= 0f || radii[j] <= 0f || (centres[i] - centres[j]).getDistance() >= radii[i] + radii[j]) continue
+                val clip = Path().apply { addOval(Rect(centres[i].x - radii[i], centres[i].y - radii[i], centres[i].x + radii[i], centres[i].y + radii[i])) }
+                clipPath(clip) { drawCircle(mixColor(cols[i], cols[j]).copy(alpha = alpha), radii[j], centres[j]) }
             }
         }
     }
@@ -155,7 +165,7 @@ fun SparkleOverlay(state: SparkleState) {
 
 /**
  * Press feedback for any tappable: a short squish while the finger is down and a burst of
- * swirls where it landed. Works alongside `clickable`, which keeps handling the click itself.
+ * bubbles where it landed. Works alongside `clickable`, which keeps handling the click itself.
  */
 @Composable
 fun Modifier.juicy(color: Color? = null, squish: Float = 0.93f, sound: Boolean = true, squishAlways: Boolean = true): Modifier {
@@ -181,7 +191,7 @@ fun Modifier.juicy(color: Color? = null, squish: Float = 0.93f, sound: Boolean =
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 sparkles?.claim(down.id.value)
-                // Every press squishes; only a rare one also gets swirls on release.
+                // Every press squishes; only a rare one also gets bubbles on release.
                 val lucky = Random.nextInt(TAP_BURST_ODDS) == 0
                 pressed = lucky || squishAlways
                 val slop = viewConfiguration.touchSlop
@@ -231,7 +241,7 @@ fun Modifier.pressOrHold(sparkles: SparkleState?, onPress: () -> Unit, onHold: (
 
 /**
  * Screen-wide press handling for the playful screens: a clean tap on empty space plays a note
- * with swirls; holding anywhere plays an arpeggio and a chord. Presses that a button or key
+ * with bubbles; holding anywhere plays an arpeggio and a chord. Presses that a button or key
  * already claimed are skipped, so nothing fires twice.
  */
 fun Modifier.tapAnywhere(sparkles: SparkleState, sound: TapSound): Modifier = this.pointerInput(sparkles, sound) {

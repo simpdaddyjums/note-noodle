@@ -187,7 +187,7 @@ fun lensPartners(primary: Color): Pair<Color, Color> = when (primary) {
 @Composable
 fun LensDisc(primary: Color, size: Dp, modifier: Modifier = Modifier, pair: Pair<Color, Color>? = null, content: @Composable (fg: Color) -> Unit) {
     val (partner, lens) = pair ?: lensPartners(primary)
-    val fg = if (lens == Brand.Grape || lens == Brand.Teal) Brand.White else Brand.InkOnColor
+    val fg = if (lens == Brand.Grape || lens == Brand.Teal) Brand.White else Brand.Grape
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val r = this.size.width * 0.36f; val cy = this.size.height / 2f

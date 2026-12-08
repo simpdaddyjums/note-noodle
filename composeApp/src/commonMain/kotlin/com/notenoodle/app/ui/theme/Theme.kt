@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.notenoodle.app.model.Look
 import com.notenoodle.app.res.Res
+import com.notenoodle.app.res.baloo_bold
+import com.notenoodle.app.res.baloo_semibold
 import com.notenoodle.app.res.poppins_bold
 import com.notenoodle.app.res.poppins_medium
 import com.notenoodle.app.res.poppins_regular
@@ -114,6 +116,10 @@ val LocalFont = staticCompositionLocalOf<FontFamily> { FontFamily.SansSerif }
 
 val colors: AppColors @Composable get() = LocalColors.current
 
+/** The headline face, provided by [AppTheme] alongside [LocalFont]. */
+val LocalHeadFont = staticCompositionLocalOf<FontFamily> { FontFamily.SansSerif }
+
+/** Poppins: the plain, easy-reading face for body text, labels and anything small. */
 @Composable
 fun poppins(): FontFamily = FontFamily(
     Font(Res.font.poppins_regular, FontWeight.Normal),
@@ -121,6 +127,25 @@ fun poppins(): FontFamily = FontFamily(
     Font(Res.font.poppins_semibold, FontWeight.SemiBold),
     Font(Res.font.poppins_bold, FontWeight.Bold),
 )
+
+/** Baloo 2: the soft, round face for titles, headings and the Home menu. */
+@Composable
+fun baloo(): FontFamily = FontFamily(
+    Font(Res.font.baloo_semibold, FontWeight.SemiBold),
+    Font(Res.font.baloo_bold, FontWeight.Bold),
+)
+
+/** A deep shade of a palette card colour, for readable text that still matches the card. */
+fun deepShade(card: Color): Color = when (card) {
+    Brand.Coral -> Color(0xFF7A1626)
+    Brand.Sunshine -> Color(0xFF6E3A00)
+    Brand.Mint -> Color(0xFF0B4A31)
+    Brand.Sky -> Color(0xFF0A3470)
+    Brand.Lilac -> Color(0xFF271C78)
+    Brand.Orange -> Color(0xFF6E2E00)
+    Brand.Pink -> Color(0xFF6E1048)
+    else -> Brand.InkOnColor
+}
 
 @Composable
 fun resolveDark(look: Look): Boolean = when (look) {
@@ -133,6 +158,7 @@ fun resolveDark(look: Look): Boolean = when (look) {
 fun AppTheme(dark: Boolean, content: @Composable () -> Unit) {
     val c = if (dark) DarkColors else LightColors
     val font = poppins()
+    val head = baloo()
     val scheme = if (dark) {
         darkColorScheme(primary = c.grape, onPrimary = Brand.White, surface = c.surface, background = c.canvas, onSurface = c.ink, onBackground = c.ink)
     } else {
@@ -142,6 +168,7 @@ fun AppTheme(dark: Boolean, content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalColors provides c,
             LocalFont provides font,
+            LocalHeadFont provides head,
             // Material 3 only sets this inside a Surface; without it any Text that gets a style
             // but no color falls back to pure black, unreadable in dark mode.
             LocalContentColor provides c.ink,
@@ -158,14 +185,16 @@ fun AppTheme(dark: Boolean, content: @Composable () -> Unit) {
 
 /** Text styles from the Recess type scale, with the pixel sizes the design used. */
 object Type {
-    @Composable fun display(size: Int = 48, line: Int = 52) = TextStyle(fontFamily = LocalFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
-    @Composable fun title(size: Int = 32, line: Int = 38) = TextStyle(fontFamily = LocalFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
-    @Composable fun heading(size: Int = 22, line: Int = 28) = TextStyle(fontFamily = LocalFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Bold)
-    @Composable fun cardTitle() = TextStyle(fontFamily = LocalFont.current, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+    @Composable fun display(size: Int = 48, line: Int = 52) = TextStyle(fontFamily = LocalHeadFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+    @Composable fun title(size: Int = 32, line: Int = 38) = TextStyle(fontFamily = LocalHeadFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+    @Composable fun heading(size: Int = 22, line: Int = 28) = TextStyle(fontFamily = LocalHeadFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Bold)
+    @Composable fun cardTitle() = TextStyle(fontFamily = LocalHeadFont.current, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
     @Composable fun body(size: Int = 16, line: Int = 24) = TextStyle(fontFamily = LocalFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Normal)
     @Composable fun label(size: Int = 14, line: Int = 20) = TextStyle(fontFamily = LocalFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.SemiBold)
     @Composable fun strong(size: Int = 16, line: Int = 24) = TextStyle(fontFamily = LocalFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.SemiBold)
     @Composable fun bold(size: Int = 14, line: Int = 20) = TextStyle(fontFamily = LocalFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Bold)
+    /** The Home menu cards, a touch larger than headings. */
+    @Composable fun menu(size: Int = 22) = TextStyle(fontFamily = LocalHeadFont.current, fontSize = (size * 1.12f).sp, lineHeight = (size * 1.12f + 6).sp, fontWeight = FontWeight.SemiBold)
     @Composable fun caption(size: Int = 12, line: Int = 16) = TextStyle(fontFamily = LocalFont.current, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight.Medium)
 }
 

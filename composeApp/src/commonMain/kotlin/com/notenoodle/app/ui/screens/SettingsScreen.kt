@@ -54,6 +54,7 @@ fun SettingsScreen(state: AppState) {
     val c = colors
     val s = state.settings
     var confirmReset by remember { mutableStateOf(false) }
+    var tutorialsBack by remember { mutableStateOf(false) }
     var confirmDefaults by remember { mutableStateOf(false) }
     LaunchedEffect(confirmReset) { if (confirmReset) { delay(4000); confirmReset = false } }
     LaunchedEffect(confirmDefaults) { if (confirmDefaults) { delay(4000); confirmDefaults = false } }
@@ -65,7 +66,7 @@ fun SettingsScreen(state: AppState) {
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            RoundIconButton(Brand.Mint, "Back to home", onClick = { state.pop() }) { BackIcon() }
+            RoundIconButton(Brand.Lilac, "Back to home", onClick = { state.pop() }) { BackIcon() }
             Text("Settings", style = Type.title(), color = c.head)
         }
 
@@ -183,18 +184,27 @@ fun SettingsScreen(state: AppState) {
             }
         }
 
-        Section("About", 6) {
+        Section("Tutorials", 6) {
+            Card {
+                Text("The short first-time pop-ups that explain Interval training, Melodies, Auto mode and the Piano.", style = Type.body(14, 20), color = c.muted)
+                PillButton(if (tutorialsBack) "They will show again" else "Show tutorials again", Modifier.fillMaxWidth(), 48.dp, background = c.track) {
+                    state.resetTutorials(); tutorialsBack = true
+                }
+            }
+        }
+
+        Section("About", 7) {
             Card(gap = 8.dp) {
                 Text("Note Noodle: Interval Ear Training", style = Type.cardTitle(), color = c.head)
                 Text("Sounds", style = Type.label())
                 Text(
-                    "Piano: Salamander Grand Piano by Alexander Holm (CC BY 3.0). Flute: VSCO 2 Community Edition by Versilian Studios (CC0). Guitar: Spanish Classical Guitar from the FreePats project (CC0). Synth is generated in the app. Auto mode voice: made with Piper from the public-domain LJ Speech recordings. Melodies: public-domain tunes. Font: Poppins (SIL Open Font License).",
+                    "Piano: Salamander Grand Piano by Alexander Holm (CC BY 3.0). Flute: VSCO 2 Community Edition by Versilian Studios (CC0). Guitar: Spanish Classical Guitar from the FreePats project (CC0). Synth is generated in the app. Auto mode voice: made with Piper from the public-domain LJ Speech recordings. Melodies: public-domain tunes. Fonts: Poppins and Baloo 2 (SIL Open Font License).",
                     style = Type.caption(), color = c.muted,
                 )
             }
         }
     }
-    PinnedBack(scroll, Brand.Mint, "Back to home", title = "Settings") { state.pop() }
+    PinnedBack(scroll, Brand.Lilac, "Back to home", title = "Settings") { state.pop() }
     }
 }
 

@@ -55,7 +55,7 @@ fun CheatSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(44.dp).clip(CircleShape).background(Brand.Sunshine), contentAlignment = Alignment.Center) { SheetIcon(Brand.InkOnColor, 22.dp) }
+                Box(Modifier.size(44.dp).clip(CircleShape).background(Brand.Sunshine), contentAlignment = Alignment.Center) { SheetIcon(Brand.Grape, 22.dp) }
                 Column(Modifier.weight(1f)) {
                     Text("Cheat sheet", style = Type.heading(), color = c.head)
                     Text(subtitle, style = Type.caption(), color = c.muted)
@@ -96,5 +96,5 @@ fun CheatSheet(
 /** The little round book button that opens the sheet. */
 @Composable
 fun CheatSheetButton(onClick: () -> Unit) {
-    RoundIconButton(Brand.Sunshine, "Open the interval cheat sheet", 44.dp, onClick = onClick) { SheetIcon(Brand.InkOnColor, 20.dp) }
+    RoundIconButton(Brand.Sunshine, "Open the interval cheat sheet", 44.dp, onClick = onClick) { SheetIcon(Brand.Grape, 20.dp) }
 }

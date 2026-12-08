@@ -129,6 +129,39 @@ fun HomeScreen(state: AppState) {
     // title, shrinking on short screens and growing (to a cap) on tall ones.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val h = maxHeight
+        if (maxWidth > maxHeight * 1.15f) {
+            // Sideways tablet: the brand, hero and title on the left, the five cards filling the right.
+            val padV = 24.dp
+            val gapCards = 14.dp
+            val cardH = ((h - padV * 2 - gapCards * 4) / 5).coerceIn(56.dp, 120.dp)
+            Row(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = padV), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    BrandRow(state, logoProgress.value, Modifier.enter(8))
+                    val tapSound = LocalTapSound.current
+                    Box(Modifier.enter(0)) {
+                        HeroCard(
+                            state.player.sounding, (h * 0.34f).coerceIn(120.dp, 260.dp),
+                            onNote = { midi -> state.player.noteLit(Instrument.PLAYFUL, midi, level = state.settings.startupVolumeFraction) },
+                            onHold = { tapSound?.hold?.invoke() },
+                            sparkles = sparkles,
+                        )
+                    }
+                    Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Train your ear", style = Type.display(56, 62), color = c.head, textAlign = TextAlign.Center, modifier = Modifier.enter(1))
+                        Text("Hear an interval, then find it on the piano.", style = Type.body(18, 26), color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.enter(2))
+                    }
+                }
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gapCards, Alignment.CenterVertically)) {
+                    val cardText = if (cardH < 76.dp) 20 else 24
+                    Box(Modifier.enter(3)) { NavCard("Interval training", Brand.Coral, cardH, cardText, { state.push(Screen.Lessons) }) { HeadphonesIcon() } }
+                    Box(Modifier.enter(4)) { NavCard("Melodies", Brand.Sunshine, cardH, cardText, { state.push(Screen.Melodies) }) { NotesIcon() } }
+                    Box(Modifier.enter(5)) { NavCard("Auto mode", Brand.Mint, cardH, cardText, { state.push(Screen.Auto) }) { AutoIcon() } }
+                    Box(Modifier.enter(6)) { NavCard("Piano", Brand.Sky, cardH, cardText, { state.push(Screen.Piano) }) { PianoIcon() } }
+                    Box(Modifier.enter(7)) { NavCard("Settings", Brand.Lilac, cardH, cardText, { state.push(Screen.Settings) }) { GearIcon() } }
+                }
+            }
+            return@BoxWithConstraints
+        }
         val titleBlock = if (h < 800.dp) 96.dp else 110.dp
         val brandH = 40.dp
         val heroH = (h * 0.18f).coerceIn(96.dp, 220.dp)
@@ -142,22 +175,7 @@ fun HomeScreen(state: AppState) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Brand row: the twist logo swirls in on launch, the name fades up beside it.
-            Row(Modifier.height(brandH), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TwistLogo(logoProgress.value, 40.dp)
-                Text("Note Noodle", style = Type.heading(20, 28), color = c.head, modifier = Modifier.graphicsLayer { alpha = ((logoProgress.value - 0.5f) * 2f).coerceIn(0f, 1f) })
-                Box(Modifier.weight(1f))
-                Row(Modifier.enter(8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // "Why intervals matter" lives behind this small question mark
-                    Box(
-                        Modifier.size(36.dp).juicy(c.grape, squish = 0.9f).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface)
-                            .clickable(onClickLabel = "Open") { state.push(Screen.About) }
-                            .semantics { contentDescription = "Why intervals matter" },
-                        contentAlignment = Alignment.Center,
-                    ) { Text("?", style = Type.heading(18, 22), color = c.head) }
-                    PillButton("About me", height = 36.dp, background = c.surface, textStyle = Type.label(13, 18),
-                        leading = { HeartGlyph(Brand.Coral) }, horizontalPadding = 12.dp) { state.push(Screen.AboutMe) }
-                }
-            }
+            BrandRow(state, logoProgress.value, Modifier.enter(8))
             val tapSound = LocalTapSound.current
             Box(Modifier.enter(0)) {
                 HeroCard(
@@ -172,16 +190,38 @@ fun HomeScreen(state: AppState) {
                 Text("Hear an interval, then find it on the piano.", style = Type.body(), color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.enter(2))
             }
             Column(verticalArrangement = Arrangement.spacedBy(gapCards)) {
-                Box(Modifier.enter(3)) { NavCard("Interval training", Brand.Sunshine, cardH, cardText, { state.push(Screen.Lessons) }) { HeadphonesIcon() } }
-                Box(Modifier.enter(4)) { NavCard("Melodies", Brand.Lilac, cardH, cardText, { state.push(Screen.Melodies) }) { NotesIcon() } }
-                Box(Modifier.enter(5)) { NavCard("Auto mode", Brand.Orange, cardH, cardText, { state.push(Screen.Auto) }) { AutoIcon() } }
-                Box(Modifier.enter(6)) { NavCard("Piano", Brand.Coral, cardH, cardText, { state.push(Screen.Piano) }) { PianoIcon() } }
-                Box(Modifier.enter(7)) { NavCard("Settings", Brand.Mint, cardH, cardText, { state.push(Screen.Settings) }) { GearIcon() } }
+                Box(Modifier.enter(3)) { NavCard("Interval training", Brand.Coral, cardH, cardText, { state.push(Screen.Lessons) }) { HeadphonesIcon() } }
+                Box(Modifier.enter(4)) { NavCard("Melodies", Brand.Sunshine, cardH, cardText, { state.push(Screen.Melodies) }) { NotesIcon() } }
+                Box(Modifier.enter(5)) { NavCard("Auto mode", Brand.Mint, cardH, cardText, { state.push(Screen.Auto) }) { AutoIcon() } }
+                Box(Modifier.enter(6)) { NavCard("Piano", Brand.Sky, cardH, cardText, { state.push(Screen.Piano) }) { PianoIcon() } }
+                Box(Modifier.enter(7)) { NavCard("Settings", Brand.Lilac, cardH, cardText, { state.push(Screen.Settings) }) { GearIcon() } }
             }
         }
     }
 }
 
+
+/** The logo and name, with the "?" (why intervals matter) and About me buttons on the right. */
+@Composable
+private fun BrandRow(state: AppState, logo: Float, buttons: Modifier) {
+    val c = colors
+    Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        TwistLogo(logo, 40.dp)
+        Text("Note Noodle", style = Type.heading(20, 28), color = c.head, modifier = Modifier.graphicsLayer { alpha = ((logo - 0.5f) * 2f).coerceIn(0f, 1f) })
+        Box(Modifier.weight(1f))
+        Row(buttons, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // "Why intervals matter" lives behind this small question mark
+            Box(
+                Modifier.size(36.dp).juicy(c.grape, squish = 0.9f).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface)
+                    .clickable(onClickLabel = "Open") { state.push(Screen.About) }
+                    .semantics { contentDescription = "Why intervals matter" },
+                contentAlignment = Alignment.Center,
+            ) { Text("?", style = Type.heading(18, 22), color = c.head) }
+            PillButton("About me", height = 36.dp, background = c.surface, textStyle = Type.label(13, 18),
+                leading = { HeartGlyph(Brand.Coral) }, horizontalPadding = 12.dp) { state.push(Screen.AboutMe) }
+        }
+    }
+}
 
 /** Which of the hero's eight bars (C D E F G A B C) a note lights: by scale degree, high Cs on the last bar. */
 private fun heroBar(midi: Int): Int? {
@@ -233,7 +273,7 @@ private fun NavCard(title: String, background: Color, height: androidx.compose.u
     ) {
         Box(Modifier.align(Alignment.CenterEnd).offset(x = 6.dp, y = (-6).dp).size(iconSize)) { icon() }
         Text(
-            title, style = Type.heading(textSize, textSize + 6), color = Brand.InkOnColor,
+            title, style = Type.menu(textSize), color = com.notenoodle.app.ui.theme.deepShade(background),
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp, end = iconSize + 16.dp),
         )
     }
@@ -264,11 +304,14 @@ private fun HeadphonesIcon() {
             cubicTo(26 * s, 41 * s, 41 * s, 26 * s, 60 * s, 26 * s)
             cubicTo(79 * s, 26 * s, 94 * s, 41 * s, 94 * s, 60 * s); lineTo(94 * s, 74 * s)
         }
-        drawPath(p, Brand.Grape, style = Stroke(11 * s, cap = StrokeCap.Round))
-        drawRoundRect(Brand.Grape, Offset(14 * s, 62 * s), Size(28 * s, 42 * s), CornerRadius(14 * s))
-        drawRoundRect(Brand.Grape, Offset(78 * s, 62 * s), Size(28 * s, 42 * s), CornerRadius(14 * s))
-        drawRoundRect(Brand.GrapeLight, Offset(22 * s, 72 * s), Size(12 * s, 22 * s), CornerRadius(6 * s))
-        drawRoundRect(Brand.GrapeLight, Offset(86 * s, 72 * s), Size(12 * s, 22 * s), CornerRadius(6 * s))
+        // bubbly: a chunky sky band and two round sunshine ear bubbles with a pink core and a shine
+        drawPath(p, Brand.Sky, style = Stroke(13 * s, cap = StrokeCap.Round))
+        for (x in listOf(26f, 94f)) {
+            drawCircle(Brand.Sunshine, 21 * s, Offset(x * s, 83 * s))
+            drawCircle(Brand.Pink, 10 * s, Offset(x * s, 85 * s))
+            // shine on the outer rim of the ear bubble, clear of the pink core
+            drawCircle(Brand.White, 4 * s, Offset((x - 11) * s, 71 * s))
+        }
     }
 }
 
@@ -276,9 +319,11 @@ private fun HeadphonesIcon() {
 private fun PianoIcon() {
     Canvas(Modifier.fillMaxSize().rotate(-12f)) {
         val s = size.width / 120f
-        drawRoundRect(Brand.Teal, Offset(8 * s, 30 * s), Size(104 * s, 66 * s), CornerRadius(18 * s))
-        listOf(18, 39, 60, 81).forEach { x -> drawRoundRect(Brand.TealLight, Offset(x * s, 40 * s), Size(18 * s, 46 * s), CornerRadius(6 * s)) }
-        listOf(30 to 12, 51 to 12, 93 to 10).forEach { (x, w) -> drawRoundRect(Brand.TealDark, Offset(x * s, 40 * s), Size(w * s, 26 * s), CornerRadius(4 * s)) }
+        // orange body is the complement of the sky-blue card; white keys, ink black keys
+        drawRoundRect(Brand.Orange, Offset(8 * s, 30 * s), Size(104 * s, 66 * s), CornerRadius(18 * s))
+        listOf(18, 39, 60, 81).forEach { x -> drawRoundRect(Brand.White, Offset(x * s, 40 * s), Size(18 * s, 46 * s), CornerRadius(6 * s)) }
+        listOf(30 to 12, 51 to 12, 93 to 10).forEach { (x, w) -> drawRoundRect(Brand.Grape, Offset(x * s, 40 * s), Size(w * s, 26 * s), CornerRadius(4 * s)) }
+        drawCircle(Brand.White, 4 * s, Offset(14 * s, 35 * s))
     }
 }
 
@@ -287,7 +332,7 @@ private fun PianoIcon() {
 private fun NotesIcon() {
     Canvas(Modifier.fillMaxSize().rotate(-10f)) {
         val s = size.width / 120f
-        val col = Brand.Sunshine
+        val col = Brand.Grape
         drawOval(col, Offset(22 * s, 80 * s), Size(34 * s, 26 * s))
         drawOval(col, Offset(66 * s, 70 * s), Size(34 * s, 26 * s))
         drawRoundRect(col, Offset(47 * s, 34 * s), Size(9 * s, 60 * s), CornerRadius(4 * s))
@@ -295,21 +340,24 @@ private fun NotesIcon() {
         val beam = Path().apply { moveTo(47 * s, 30 * s); lineTo(100 * s, 18 * s); lineTo(100 * s, 36 * s); lineTo(47 * s, 48 * s); close() }
         drawPath(beam, col)
         drawPath(beam, col, style = Stroke(5 * s, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        // one shine on each note head, on the side away from its stem
+        drawCircle(Brand.White, 4 * s, Offset(30 * s, 88 * s)); drawCircle(Brand.White, 4 * s, Offset(74 * s, 78 * s))
     }
 }
 
-/** A blue play button, tilted and a little over the card's edge like the other icons. */
+/** A round raspberry bubble with a sunshine play triangle. */
 @Composable
 private fun AutoIcon() {
     Canvas(Modifier.fillMaxSize().rotate(-10f)) {
         val s = size.width / 120f
         // same centre and reach as the Settings cog, so the card trims both the same way
         val cx = 60 * s; val cy = 64 * s
-        drawCircle(Brand.Sky, 44 * s, Offset(cx, cy))
-        val p = Path().apply { moveTo(cx - 10 * s, cy - 15 * s); lineTo(cx + 15 * s, cy); lineTo(cx - 10 * s, cy + 15 * s); close() }
-        drawPath(p, Brand.White)
-        // a thick round-joined outline is what rounds the triangle's corners
-        drawPath(p, Brand.White, style = Stroke(16 * s, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawCircle(Brand.Raspberry, 44 * s, Offset(cx, cy))
+        // one shine on the bubble, well away from the play triangle
+        drawCircle(Brand.White, 4 * s, Offset(cx - 28 * s, cy - 28 * s))
+        val p = Path().apply { moveTo(cx - 10 * s, cy - 16 * s); lineTo(cx + 17 * s, cy); lineTo(cx - 10 * s, cy + 16 * s); close() }
+        drawPath(p, Brand.Sunshine)
+        drawPath(p, Brand.Sunshine, style = Stroke(14 * s, join = androidx.compose.ui.graphics.StrokeJoin.Round))
     }
 }
 
@@ -346,6 +394,7 @@ private fun GearIcon() {
         }
         drawCircle(Brand.Raspberry, 34 * s, Offset(cx, cy))
         drawCircle(Brand.RaspberryLight, 13 * s, Offset(cx, cy))
+        drawCircle(Brand.White, 4 * s, Offset(cx - 16 * s, cy - 16 * s))
     }
 }
 

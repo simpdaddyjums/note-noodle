@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.AppState
+import com.notenoodle.app.ui.components.TutorialPopup
 import com.notenoodle.app.Screen
 import com.notenoodle.app.model.KEY_NAMES
 import com.notenoodle.app.model.MelodyBook
@@ -84,6 +86,21 @@ import kotlinx.coroutines.launch
 /** The melody levels: hear the opening of a tune, find its notes on the piano, then name its key. */
 @Composable
 fun MelodiesScreen(state: AppState) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        MelodiesBody(state)
+        TutorialPopup(
+            state, "tutMelodies", "Melodies",
+            listOf(
+                "Real tunes, played by ear. You hear a tune, find its notes on the piano, then name the key it is in.",
+                "Do the interval lessons first, so you can already hear how far apart two notes are. Easy, Medium and Hard each deal five random tunes in random keys.",
+            ),
+            Brand.Sunshine,
+        ) { fg -> com.notenoodle.app.ui.components.BookIcon(fg, 30.dp) }
+    }
+}
+
+@Composable
+private fun MelodiesBody(state: AppState) {
     val c = colors
     val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
@@ -92,10 +109,28 @@ fun MelodiesScreen(state: AppState) {
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RoundIconButton(Brand.Lilac, "Back to home", onClick = { state.pop() }) { BackIcon() }
+                RoundIconButton(Brand.Sunshine, "Back to home", onClick = { state.pop() }) { BackIcon() }
                 Column(Modifier.weight(1f)) {
                     Text("Melodies", style = Type.title(28, 34), color = c.head)
                     Text("Hear a tune, find its notes, name its key", style = Type.caption(), color = c.muted)
+                }
+            }
+
+            // Melodies lean on everything the lessons teach, so say so before anything else.
+            Row(
+                Modifier.fillMaxWidth().bounceIn(1).clip(RoundedCornerShape(24.dp)).background(Brand.Coral).padding(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Box(Modifier.size(32.dp).clip(CircleShape).background(Brand.Sunshine), contentAlignment = Alignment.Center) {
+                    Text("1", style = Type.heading(16, 20), color = Brand.Grape)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Do the lessons first", style = Type.cardTitle(), color = Brand.InkOnColor)
+                    Text(
+                        "Melodies are the finish line, not the starting line. Work through Interval training first, at least the C major lessons, " +
+                            "so you can already hear how far apart two notes are. Then the tunes will make sense.",
+                        style = Type.body(14, 20), color = Brand.InkOnColor,
+                    )
                 }
             }
 
@@ -116,10 +151,10 @@ fun MelodiesScreen(state: AppState) {
 
             Card(Modifier.bounceIn(2), padding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), gap = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LensDisc(Brand.Lilac, 48.dp) { fg -> Text("1", style = Type.cardTitle(), color = fg) }
+                    LensDisc(Brand.Sunshine, 48.dp) { fg -> Text("3", style = Type.cardTitle(), color = fg) }
                     Column(Modifier.weight(1f)) {
-                        Text("Major keys", style = Type.cardTitle(), color = c.head)
-                        Text("Starts with three notes in C, ends with whole tunes in any key", style = Type.caption(), color = c.muted)
+                        Text("Pick a difficulty", style = Type.cardTitle(), color = c.head)
+                        Text("Five random tunes in random keys, every time. You always name the key at the end.", style = Type.caption(), color = c.muted)
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -135,7 +170,7 @@ fun MelodiesScreen(state: AppState) {
                 )
             }
         }
-        PinnedBack(scroll, Brand.Lilac, "Back to home", title = "Melodies") { state.pop() }
+        PinnedBack(scroll, Brand.Sunshine, "Back to home", title = "Melodies") { state.pop() }
     }
 }
 
@@ -152,12 +187,12 @@ private fun LevelRow(state: AppState, level: MelodyLevel) {
         Box(Modifier.size(36.dp).clip(CircleShape).background(if (!open) c.track else if (best != null) Brand.Mint else c.grape), contentAlignment = Alignment.Center) {
             when {
                 !open -> LockIcon(c.muted)
-                best != null -> CheckIcon(Brand.InkOnColor, 18.dp)
+                best != null -> CheckIcon(Brand.Grape, 18.dp)
                 else -> PlayIcon(Brand.White, 14.dp)
             }
         }
         Column(Modifier.weight(1f)) {
-            Text("Level ${level.num}: ${level.title}", style = Type.strong(15, 22))
+            Text(level.title, style = Type.strong(15, 22))
             val status = when {
                 !open -> "Locked"
                 best != null -> "Best ${best.clean}/${best.total} with no wrong answers · Tap to play"
@@ -182,6 +217,22 @@ private const val BEAT_MS = 430L
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MelodyPlayScreen(state: AppState, levelNum: Int, run: Int = 0) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        MelodyPlayBody(state, levelNum, run)
+        TutorialPopup(
+            state, "tutMelodyPlay", "How a tune works",
+            listOf(
+                "Press play to hear the tune, as often as you like. Then find its notes on the piano.",
+                "Try mode checks nothing, so hunt for each note. Switch to Answer and enter the whole tune; Delete takes back a slip for free. Press Check to hear what you played and see if it is right. If it is not, redo it or skip.",
+            ),
+            Brand.Lilac,
+        ) { fg -> com.notenoodle.app.ui.components.CheckIcon(fg, 30.dp) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MelodyPlayBody(state: AppState, levelNum: Int, run: Int) {
     val c = colors
     val level = remember(levelNum) { MelodyBook.level(levelNum) }
     val exercises = remember(levelNum, run) { MelodyBook.deal(level) }
@@ -191,7 +242,7 @@ fun MelodyPlayScreen(state: AppState, levelNum: Int, run: Int = 0) {
     val scope = rememberCoroutineScope()
 
     var index by remember { mutableIntStateOf(0) }
-    var found by remember { mutableIntStateOf(0) }              // notes of this tune answered so far
+    val entered = remember { androidx.compose.runtime.mutableStateListOf<Int>() }   // the notes typed in so far; Delete takes the last one back
     var misses by remember { mutableIntStateOf(0) }             // wrong answers on this tune
     var mode by remember { mutableStateOf(PianoMode.TRY) }
     var phase by remember { mutableStateOf(MelodyPhase.NOTES) }
@@ -201,6 +252,8 @@ fun MelodyPlayScreen(state: AppState, levelNum: Int, run: Int = 0) {
     var flash by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }   // last answered key and whether it was right
     var triedSinceMiss by remember { mutableStateOf(true) }
     var playJob by remember { mutableStateOf<Job?>(null) }
+    var verdict by remember { mutableStateOf<Boolean?>(null) }   // null until Check is pressed; false = the tune was not right
+    var checking by remember { mutableStateOf(false) }
 
     val ex = exercises[index]
     val midis = ex.midis
@@ -223,27 +276,56 @@ fun MelodyPlayScreen(state: AppState, levelNum: Int, run: Int = 0) {
 
     LaunchedEffect(Unit) { player.preload(inst) }
     LaunchedEffect(index) {
-        found = 0
-        misses = 0; mode = PianoMode.TRY; phase = MelodyPhase.NOTES; keyPick = null; flash = null; triedSinceMiss = true
+        entered.clear()
+        verdict = null; checking = false; misses = 0; mode = PianoMode.TRY; phase = MelodyPhase.NOTES; keyPick = null; flash = null; triedSinceMiss = true
         player.awaitLoaded(inst, MelodyBook.LOW..MelodyBook.HIGH)
         delay(500)
         playMelody()
     }
     LaunchedEffect(flash) { if (flash != null) { delay(700); flash = null } }
 
+    // In Answer mode the keys are typed in and nothing is judged. Once the whole tune is in, Check plays back
+    // what was entered and says whether it was right. A wrong tune can be redone or skipped.
     fun press(midi: Int) {
         stopMelody()
         player.note(inst, midi)
         if (phase != MelodyPhase.NOTES || mode == PianoMode.TRY) { triedSinceMiss = true; return }
-        if (midi == midis[found]) {
-            flash = midi to true
-            found++
-            if (found == midis.size) phase = if (level.askKey) MelodyPhase.KEY else MelodyPhase.REVEAL
-        } else {
-            flash = midi to false
-            misses++
-            triedSinceMiss = false
+        if (checking || verdict != null || entered.size >= midis.size) return
+        entered += midi
+        triedSinceMiss = true
+    }
+
+    fun check() {
+        if (checking || entered.size != midis.size) return
+        stopMelody(); player.hush()
+        checking = true
+        playJob = scope.launch {
+            for (i in entered.indices) {
+                playing = i
+                val ms = (ex.tune.beats[i] * BEAT_MS).toLong()
+                player.note(inst, entered[i], (ms * 0.9f).toLong())
+                delay(ms)
+            }
+            playing = -1
+            checking = false
+            val right = entered.indices.all { entered[it] == midis[it] }
+            if (right) {
+                phase = if (level.askKey) MelodyPhase.KEY else MelodyPhase.REVEAL
+            } else {
+                misses++
+                verdict = false
+            }
         }
+    }
+
+    fun redo() { entered.clear(); verdict = null; triedSinceMiss = false; player.hush() }
+
+    fun skip() { verdict = null; phase = if (level.askKey) MelodyPhase.KEY else MelodyPhase.REVEAL }
+
+    fun delete() {
+        if (phase != MelodyPhase.NOTES || entered.isEmpty() || checking || verdict != null) return
+        entered.removeAt(entered.lastIndex)
+        player.hush()
     }
 
     fun next() {
@@ -270,14 +352,14 @@ fun MelodyPlayScreen(state: AppState, levelNum: Int, run: Int = 0) {
             verticalArrangement = Arrangement.spacedBy(if (tight) 10.dp else 16.dp),
         ) {
             Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RoundIconButton(Brand.Lilac, "Quit this lesson", onClick = { stopMelody(); state.pop() }) { CloseIcon() }
+                RoundIconButton(Brand.Sunshine, "Quit this lesson", onClick = { stopMelody(); state.pop() }) { CloseIcon() }
                 ProgressBar((index + (if (phase == MelodyPhase.REVEAL) 1 else 0)) / exercises.size.toFloat(), height = 14.dp, track = c.surface, modifier = Modifier.weight(1f))
                 Text("${index + 1}/${exercises.size}", style = Type.label())
             }
 
             key(index, phase == MelodyPhase.NOTES) {
                 Column(Modifier.bounceIn(1), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(level.section?.let { "${it.title} · ${level.title}" } ?: "Melodies · Level ${level.num} · ${level.title}", style = Type.caption(), color = c.muted)
+                    Text(level.section?.let { "${it.title} · ${level.title}" } ?: "Melodies · ${level.title}", style = Type.caption(), color = c.muted)
                     Text(
                         when (phase) {
                             MelodyPhase.NOTES -> "Find the notes"
@@ -300,24 +382,25 @@ fun MelodyPlayScreen(state: AppState, levelNum: Int, run: Int = 0) {
                             style = Type.caption(), color = c.muted,
                         )
                     }
-                    if (phase == MelodyPhase.NOTES && found < midis.size) {
-                        PillButton("Next note", height = 40.dp, background = c.track, textStyle = Type.label(13, 18), horizontalPadding = 12.dp) { playMelody(found, found + 1) }
+                    if (phase == MelodyPhase.NOTES && entered.size < midis.size && verdict == null) {
+                        PillButton("Next note", height = 40.dp, background = c.track, textStyle = Type.label(13, 18), horizontalPadding = 12.dp) { playMelody(entered.size, entered.size + 1) }
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     midis.forEachIndexed { i, m ->
-                        val done = i < found
-                        val current = i == found && phase == MelodyPhase.NOTES
+                        val done = i < entered.size || phase != MelodyPhase.NOTES
+                        val shown = if (i < entered.size) entered[i] else m
+                        val current = i == entered.size && phase == MelodyPhase.NOTES
                         val given = !done && i == 0 && level.giveFirst   // named for you, but you still play it
                         val grow by animateFloatAsState(if (playing == i) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "slot")
                         Box(
                             Modifier.size(34.dp).graphicsLayer { val s = 1f + 0.18f * grow; scaleX = s; scaleY = s }.clip(CircleShape)
-                                .background(if (done) solidFor(m.mod(12)) else c.track)
-                                .then(if (current) Modifier.border(2.dp, c.grape, CircleShape) else if (playing == i) Modifier.border(2.dp, Brand.Sunshine, CircleShape) else Modifier)
-                                .semantics { contentDescription = "Note ${i + 1}" + if (done) ", ${ex.noteName(m)}" else if (given) ", it is ${ex.noteName(m)}, play it" else ", not found yet" },
+                                .background(if (done) solidFor(shown.mod(12)) else c.track)
+                                .then(if (verdict == false && i < entered.size && entered[i] != m) Modifier.border(3.dp, Brand.Coral, CircleShape) else if (current) Modifier.border(2.dp, c.grape, CircleShape) else if (playing == i) Modifier.border(2.dp, Brand.Sunshine, CircleShape) else Modifier)
+                                .semantics { contentDescription = "Note ${i + 1}" + if (done) ", ${ex.noteName(shown)}" else if (given) ", it is ${ex.noteName(m)}, play it" else ", not found yet" },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(if (done || given) ex.noteName(m) else if (current) "?" else "", style = Type.bold(12, 16), color = if (done) onSolid(m) else c.ink)
+                            Text(if (done) ex.noteName(shown) else if (given) ex.noteName(m) else if (current) "?" else "", style = Type.bold(12, 16), color = if (done) onSolid(shown) else c.ink)
                         }
                     }
                 }
@@ -326,28 +409,53 @@ fun MelodyPlayScreen(state: AppState, levelNum: Int, run: Int = 0) {
             when (phase) {
                 MelodyPhase.NOTES -> {
                     Column(Modifier.bounceIn(3), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Segmented(PianoMode.entries, mode, { it.label }, { mode = it })
-                        val first = if (level.giveFirst && found == 0) ex.noteName(midis[0]) else null
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Segmented(PianoMode.entries, mode, { it.label }, { mode = it }, modifier = Modifier.weight(1f), height = 48.dp)
+                            // takes the last typed note back, free of charge
+                            val canDelete = mode == PianoMode.ANSWER && entered.isNotEmpty() && !checking && verdict == null
+                            Box(
+                                Modifier.height(48.dp).alpha(if (canDelete) 1f else 0.4f).then(if (canDelete) Modifier.juicy(c.grape, squish = 0.92f) else Modifier)
+                                    .clip(Pill).background(Brand.Coral)
+                                    .then(if (canDelete) Modifier.clickable(role = Role.Button, onClickLabel = "Delete the last note") { delete() } else Modifier)
+                                    .padding(horizontal = 18.dp)
+                                    .semantics { contentDescription = "Delete the last note" },
+                                contentAlignment = Alignment.Center,
+                            ) { Text("Delete", style = Type.strong(14, 20), color = Brand.InkOnColor) }
+                        }
+                        val first = if (level.giveFirst && entered.isEmpty()) ex.noteName(midis[0]) else null
+                        val left = midis.size - entered.size
                         val hint = when {
+                            checking -> "Playing what you entered…"
+                            verdict == false -> "Not quite. The ringed notes are not right. Redo to try the whole tune again, or skip to see the answer."
                             first != null && mode == PianoMode.TRY -> "The first note is $first. Find it here, then switch to Answer and play it."
                             first != null && triedSinceMiss -> "Answer: the first note is $first. Play it to start the tune."
-                            mode == PianoMode.TRY -> "Try: nothing counts. Play around until you find note ${found + 1}."
-                            !triedSinceMiss -> "Not that one. Don't guess: go back to Try and find it first."
-                            else -> "Answer: the next key you press is your answer for note ${found + 1}."
+                            mode == PianoMode.TRY -> "Try: nothing counts. Play around until you find note ${entered.size + 1}."
+                            !triedSinceMiss -> "Fresh start. Check the notes in Try first if you like, then enter the whole tune."
+                            entered.isEmpty() -> "Answer: play all ${midis.size} notes. Nothing is checked until you press Check, and Delete takes a slip back."
+                            left == 0 -> "All ${midis.size} notes are in. Press Check to hear them and see if they are right."
+                            else -> "Answer: $left more to go. Slipped? Delete takes the last one back, free."
                         }
-                        Text(hint, style = Type.body(14, 20), color = if (mode == PianoMode.ANSWER && !triedSinceMiss) c.ink else c.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                        Text(hint, style = Type.body(14, 20), color = if (verdict == false) c.ink else c.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                        if (verdict == false) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                PillButton("Redo", Modifier.weight(1f), 52.dp, background = Brand.Sunshine, foreground = Brand.InkOnColor, textStyle = Type.strong(15, 22)) { redo() }
+                                PillButton("Skip", Modifier.weight(1f), 52.dp, background = c.track, textStyle = Type.strong(15, 22)) { skip() }
+                            }
+                        } else if (entered.size == midis.size && mode == PianoMode.ANSWER) {
+                            PrimaryButton(if (checking) "Playing…" else "Check my answer", Modifier.fillMaxWidth(), 52.dp) { check() }
+                        }
                     }
                 }
                 MelodyPhase.KEY -> {
                     Card(Modifier.bounceIn(3), gap = 12.dp) {
-                        Text("Every note is in place. Which key do they belong to? The piano is still there to try things on.", style = Type.body(14, 20), color = c.muted)
+                        Text("Every note is in place. Which key do they belong to? Listen for the note that feels like home. The piano is still there to try things on.", style = Type.body(14, 20), color = c.muted)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             ex.keyOptions.forEach { k ->
                                 Box(
                                     Modifier.weight(1f).height(48.dp).juicy(c.grape, squish = 0.92f).clip(Pill).background(c.track)
                                         .clickable(role = Role.RadioButton) { keyPick = k; phase = MelodyPhase.REVEAL },
                                     contentAlignment = Alignment.Center,
-                                ) { Text("${KEY_NAMES[k]} major", style = Type.label(13, 18), maxLines = 1) }
+                                ) { Text(KEY_NAMES[k] + if (ex.tune.minor) " minor" else " major", style = Type.label(13, 18), maxLines = 1) }
                             }
                         }
                     }
@@ -357,15 +465,15 @@ fun MelodyPlayScreen(state: AppState, levelNum: Int, run: Int = 0) {
                     Card(Modifier.bounceIn(3), gap = 12.dp) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Tag(if (misses == 0 && keyRight) "Clean" else "Found", if (misses == 0 && keyRight) Brand.Mint else Brand.Sunshine)
-                            val notesLine = if (misses == 0) "Every note right the first time." else if (misses == 1) "One wrong answer on the way." else "$misses wrong answers on the way."
+                            val notesLine = if (misses == 0) "Every note right the first time." else if (misses == 1) "One wrong try on the way." else "$misses wrong tries on the way."
                             val keyLine = when {
                                 !level.askKey -> " It is in ${ex.keyName}."
-                                keyRight -> " And yes, it is in ${KEY_NAMES[ex.key]} major."
-                                else -> " It is in ${KEY_NAMES[ex.key]} major, not ${KEY_NAMES[keyPick!!]} major: ${KEY_NAMES[ex.key]} is the note that feels like home."
+                                keyRight -> " And yes, it is in ${ex.keyName}."
+                                else -> " It is in ${ex.keyName}, not ${KEY_NAMES[keyPick!!]}${if (ex.tune.minor) " minor" else " major"}: ${KEY_NAMES[ex.key]} is the note that feels like home."
                             }
                             Text(notesLine + keyLine, style = Type.body(14, 20), modifier = Modifier.weight(1f))
                         }
-                        if (misses > 0) Text("Next time, stay in Try until the note matches. An answer you have already checked is never wrong.", style = Type.caption(), color = c.muted)
+                        if (misses > 0) Text("Next time, use Try to check every note before you press Check. A tune you have already checked is never wrong.", style = Type.caption(), color = c.muted)
                         PrimaryButton(if (index + 1 < exercises.size) "Next tune" else "See results") { next() }
                     }
                 }
@@ -373,7 +481,7 @@ fun MelodyPlayScreen(state: AppState, levelNum: Int, run: Int = 0) {
 
             // The piano: C4 to E5 whatever the key, so its edges give nothing away.
             val whiteMidis = remember { (MelodyBook.LOW..MelodyBook.HIGH).filter { isWhiteKey(it) } }
-            val locked = phase == MelodyPhase.REVEAL
+            val locked = phase == MelodyPhase.REVEAL || checking || verdict == false
             Keyboard(
                 modifier = Modifier.bounceIn(4).alpha(if (locked) 0.6f else 1f),
                 whites = whiteMidis.map { m ->
@@ -414,15 +522,15 @@ private fun MelodySummary(state: AppState, level: MelodyLevel, run: Int, clean: 
     val close = { if (level.section != null) state.pop() else state.popTo(Screen.Melodies) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth().bounceIn(0), horizontalArrangement = Arrangement.End) {
-            RoundIconButton(Brand.Lilac, "Close", onClick = { close() }) { CloseIcon() }
+            RoundIconButton(Brand.Sunshine, "Close", onClick = { close() }) { CloseIcon() }
         }
         Column(Modifier.fillMaxWidth().bounceIn(1, distance = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(150.dp).clip(CircleShape).background(Brand.Sunshine), contentAlignment = Alignment.Center) {
                 Text("$clean/$total", style = Type.title(36, 40), color = Brand.InkOnColor)
             }
-            Text(if (level.section != null) "Melodies done" else "Level ${level.num} done", style = Type.title(), color = c.head, textAlign = TextAlign.Center)
+            Text(if (level.section != null) "Melodies done" else "${level.title} done", style = Type.title(), color = c.head, textAlign = TextAlign.Center)
             Text(
-                "You found all $total tunes, $clean of them without a single wrong answer." +
+                "You found all $total tunes, $clean of them with nothing wrong." +
                     (if (clean < total) " The way to a clean round is the Try piano: check every note there before you answer." else " That is what checking before answering does."),
                 style = Type.body(15, 22), color = c.muted, textAlign = TextAlign.Center,
             )

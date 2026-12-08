@@ -93,7 +93,7 @@ composeApp/
                            Voice (expect: the spoken answers in Auto mode),
                            Licks.kt (the 60 opening/hold tunes), TapMusic.kt (which lick plays next)
     platform/              Prefs, requestOrientation, openUrl, applySystemBars, keepScreenOn (expect)
-    ui/theme/              Recess tokens, light/dark colors, Poppins type scale
+    ui/theme/              Recess tokens, light/dark colors, Poppins and Baloo 2 type scale
     ui/components/         Keyboard, Controls (pills, switches, segmented control), CheatSheet,
                            Brand, Bubbles, Sparkles, Motion
     ui/screens/            Home, Lessons, Intro, Training, Complete, Piano, Settings, About, AboutMe,
@@ -101,7 +101,7 @@ composeApp/
                            MelodyScreens (levels list, tune screen with the try-it piano)
   src/androidMain/         MainActivity, SoundPool/AudioTrack AudioEngine, SharedPreferences, orientation
   src/iosMain/             AVAudioPlayer AudioEngine + NSUserDefaults (written, not yet compiled)
-  src/commonMain/composeResources/font/   Poppins (OFL)
+  src/commonMain/composeResources/font/   Poppins and Baloo 2 (OFL)
 samples/<piano|flute|guitar>/<midi>.m4a   per-note samples, bundled as Android assets
 samples/voice/<clip>.m4a                  Auto mode's spoken answers (tools/build_voice.py)
 tools/build_hq_samples.py builds them from the raw recordings; tools/fetch_samples.sh fetches a GM fallback
