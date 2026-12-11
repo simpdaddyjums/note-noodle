@@ -45,6 +45,7 @@ import com.notenoodle.app.model.Instrument
 import com.notenoodle.app.model.MIDDLE_C
 import com.notenoodle.app.model.SCALE_NOTE_NAMES
 import com.notenoodle.app.model.SEMIS
+import com.notenoodle.app.ui.components.Leaving
 import com.notenoodle.app.ui.components.BackIcon
 import com.notenoodle.app.ui.components.BlackKey
 import com.notenoodle.app.ui.components.Card
@@ -305,8 +306,11 @@ fun AboutScreen(state: AppState) {
         }
 
         PinnedBack(scroll, Brand.Sky, "Back to home", title = "Why intervals matter") { state.pop() }
-        val t = openTerm
-        if (t != null) {
+        // The last term shown stays on screen while its card fades away.
+        var lastTerm by remember { mutableStateOf(openTerm) }
+        if (openTerm != null) lastTerm = openTerm
+        Leaving(openTerm != null) {
+            val t = lastTerm ?: return@Leaving
             Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(role = Role.Button) { openTerm = null }.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
                 Column(
                     Modifier.popIn().fillMaxWidth().widthIn(max = 520.dp).clip(RoundedCornerShape(28.dp)).background(c.surface).clickable(enabled = false) {}
@@ -368,7 +372,7 @@ private fun Illustration(lit: Map<Int, String>, sounding: Set<Int>, litBlackAfte
             // the same colour the key has everywhere else; lighter while it sounds, like the white keys
             BlackKey(after, if (now) androidx.compose.ui.graphics.lerp(solidFor(pc), Brand.White, 0.35f) else if (after in litBlackAfter) solidFor(pc) else c.blackKey, label = names)
         },
-        height = 118.dp, frameRadius = 22.dp, labelSize = 24.dp,
+        height = 118.dp, frameRadius = 22.dp,
     )
 }
 

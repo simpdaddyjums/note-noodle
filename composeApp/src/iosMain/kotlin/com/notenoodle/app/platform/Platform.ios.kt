@@ -33,3 +33,10 @@ actual object SessionControls {
     actual fun show(title: String, detail: String, paused: Boolean, onPauseToggle: () -> Unit, onEnd: () -> Unit) {}
     actual fun hide() {}
 }
+
+/** Reminders are Android-only for now; on iOS they would use UNUserNotificationCenter. */
+actual object ReminderAlarms {
+    actual fun reschedule() {}
+    actual fun notificationsAllowed(): Boolean = true
+    actual fun askForNotifications() {}
+}

@@ -38,8 +38,8 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 // ---------------------------------------------------------------------------------------------
-// The twist logo: two noodles crossing on a sunshine tile,
-// grape wherever the blue passes over the red. Drawn in a 100-unit space, rotated -35° about (50,51).
+// The twist logo: a pink and a sky noodle crossing on a white tile (the card colour in the app's dark mode),
+// a deep indigo wherever the pink passes over the sky (the two colours multiplied). Drawn in a 100-unit space, rotated -35° about (50,51).
 // ---------------------------------------------------------------------------------------------
 
 private fun noodlePath(top: Boolean): Path = Path().apply {
@@ -68,6 +68,9 @@ private fun strokeOutline(measure: PathMeasure, from: Float, to: Float, width: F
     return Path().apply { poly.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }; close() }
 }
 
+/** Where the pink noodle passes over the sky: pink × sky. */
+private val LOGO_OVERLAP = androidx.compose.ui.graphics.Color(0xFF494BB9)
+
 private fun easeInOut(t: Float): Float { val x = t.coerceIn(0f, 1f); return x * x * (3f - 2f * x) }
 private fun window(t: Float, a: Float, b: Float): Float = easeInOut((t - a) / (b - a))
 
@@ -76,7 +79,7 @@ private fun window(t: Float, a: Float, b: Float): Float = easeInOut((t - a) / (b
  * from the left and the blue from the right, each sliding along its own path as it draws on, with
  * a small decaying wriggle; the grape overlap fades up once both are home. At 1 it is the finished logo.
  */
-fun DrawScope.drawTwistLogo(progress: Float, box: Size, topLeft: Offset = Offset.Zero) {
+fun DrawScope.drawTwistLogo(progress: Float, box: Size, topLeft: Offset = Offset.Zero, tile: Color = Brand.White) {
     val p = progress.coerceIn(0f, 1f)
     val s = box.minDimension / 100f
     val tileIn = window(p, 0f, 0.3f)
@@ -84,7 +87,7 @@ fun DrawScope.drawTwistLogo(progress: Float, box: Size, topLeft: Offset = Offset
     val blueT = window(p, 0.22f, 0.92f)
     val grapeA = window(p, 0.84f, 1f)
     translate(topLeft.x, topLeft.y) {
-        drawRoundRect(Brand.Sunshine.copy(alpha = tileIn), Offset.Zero, Size(100f * s, 100f * s), CornerRadius(22.4f * s))
+        drawRoundRect(tile.copy(alpha = tileIn), Offset.Zero, Size(100f * s, 100f * s), CornerRadius(22.4f * s))
         rotate(-35f, pivot = Offset(50f * s, 51f * s)) {
             scale(s, s, pivot = Offset.Zero) {
                 val w = 14f
@@ -100,10 +103,10 @@ fun DrawScope.drawTwistLogo(progress: Float, box: Size, topLeft: Offset = Offset
                 val blueSeg = Path(); mb.getSegment(mb.length * (1f - blueT), mb.length, blueSeg, true)
                 val blueSlide = (1f - blueT) * 26f
                 val blueWig = -sin(blueT * PI.toFloat() * 2.5f) * (1f - blueT) * 3f
-                if (redT > 0f) translate(redSlide, redWig) { drawPath(redSeg, Brand.Sky.copy(alpha = window(p, 0.08f, 0.3f)), style = stroke) }
-                if (blueT > 0f) translate(blueSlide, blueWig) { drawPath(blueSeg, Brand.Coral.copy(alpha = window(p, 0.22f, 0.45f)), style = stroke) }
+                if (redT > 0f) translate(redSlide, redWig) { drawPath(redSeg, Brand.Pink.copy(alpha = window(p, 0.08f, 0.3f)), style = stroke) }
+                if (blueT > 0f) translate(blueSlide, blueWig) { drawPath(blueSeg, Brand.Sky.copy(alpha = window(p, 0.22f, 0.45f)), style = stroke) }
                 if (grapeA > 0f) {
-                    clipPath(strokeOutline(mr, 0f, mr.length, w)) { drawPath(blue, Brand.Grape.copy(alpha = grapeA), style = stroke) }
+                    clipPath(strokeOutline(mr, 0f, mr.length, w)) { drawPath(blue, LOGO_OVERLAP.copy(alpha = grapeA), style = stroke) }
                 }
             }
         }
@@ -112,7 +115,9 @@ fun DrawScope.drawTwistLogo(progress: Float, box: Size, topLeft: Offset = Offset
 
 @Composable
 fun TwistLogo(progress: Float, size: Dp, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(size)) { drawTwistLogo(progress, this.size) }
+    // in the app the tile follows the theme: white on light, the card colour on dark (the app icon stays white)
+    val tile = colors.surface
+    Canvas(modifier.size(size)) { drawTwistLogo(progress, this.size, tile = tile) }
 }
 
 // ---------------------------------------------------------------------------------------------

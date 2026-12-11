@@ -499,7 +499,6 @@ private fun MelodyPlayBody(state: AppState, levelNum: Int, run: Int) {
                     WhiteKey(
                         color = if (f?.second == false) c.keyOff else if (settings.coloredKeys) solidFor(m.mod(12)) else c.whiteKey,
                         label = if (settings.showNames) noteName(m).dropLast(1) else null,
-                        bubble = if (settings.coloredKeys) Brand.White else c.bubbleOff,
                         enabled = !locked,
                         badge = f?.let { if (it.second) Badge.RIGHT else Badge.WRONG },
                         description = noteName(m),
@@ -517,7 +516,6 @@ private fun MelodyPlayBody(state: AppState, levelNum: Int, run: Int) {
                     )
                 },
                 height = keyH,
-                labelSize = 24.dp,
                 badgeTop = keyH * 0.63f,
             )
         }

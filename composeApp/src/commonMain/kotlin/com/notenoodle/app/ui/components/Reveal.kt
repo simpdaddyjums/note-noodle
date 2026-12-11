@@ -65,3 +65,16 @@ fun Modifier.dim(lit: Boolean, faded: Float = 0.4f): Modifier {
     val a by animateFloatAsState(if (lit) 1f else faded, tween(200), label = "dim")
     return graphicsLayer { alpha = a }
 }
+
+/**
+ * For pop-ups that already bounce in on their own (with popIn and fadeIn): keeps them on screen
+ * just long enough to fade and shrink away when [visible] turns false, instead of vanishing.
+ */
+@Composable
+fun Leaving(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible,
+        enter = EnterTransition.None,
+        exit = fadeOutTransition(tween(170)) + scaleOut(tween(190), targetScale = 0.94f),
+    ) { content() }
+}

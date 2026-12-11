@@ -31,8 +31,16 @@ import com.notenoodle.app.model.Instrument
 import com.notenoodle.app.model.LabelMode
 import com.notenoodle.app.model.Look
 import com.notenoodle.app.model.NoteGap
+import com.notenoodle.app.model.Reminders
+import com.notenoodle.app.model.clockLabel
+import com.notenoodle.app.platform.ReminderAlarms
+import com.notenoodle.app.platform.localDay
 import com.notenoodle.app.ui.components.BackIcon
 import com.notenoodle.app.ui.components.Card
+import com.notenoodle.app.ui.components.Dropdown
+import com.notenoodle.app.ui.components.Reveal
+import com.notenoodle.app.ui.components.Swap
+import com.notenoodle.app.ui.components.TimeStepper
 import com.notenoodle.app.ui.components.LockIcon
 import com.notenoodle.app.ui.components.Pill
 import com.notenoodle.app.ui.components.PillButton
@@ -76,68 +84,9 @@ fun SettingsScreen(state: AppState) {
             }
         }
 
-        Section("Piano", 2) {
-            Card(padding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp)) {
-                SwitchRow("Show note names", s.showNames, { state.updateSettings { it.copy(showNames = !it.showNames) } })
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Label style", style = Type.label())
-                    Segmented(LabelMode.entries, s.labelMode, { it.label }, { v -> state.updateSettings { it.copy(labelMode = v) } })
-                }
-                SwitchRow("Colored keys", s.coloredKeys, { state.updateSettings { it.copy(coloredKeys = !it.coloredKeys) } }, "Each note of the scale gets its own color")
-                Row(Modifier.fillMaxWidth().height(20.dp).dim(s.coloredKeys), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(0, 2, 4, 5, 7, 9, 11).forEach { pc -> Box(Modifier.weight(1f).height(20.dp).clip(Pill).background(SOLID.getValue(pc))) }
-                }
-                SwitchRow("Notes on a staff", s.showStaff, { state.updateSettings { it.copy(showStaff = !it.showStaff) } }, "Writes the notes in music notation too, after each lesson answer, on the interval pages and in Auto mode")
-                SwitchRow("Auto-rotate piano", s.autoRotate, { state.updateSettings { it.copy(autoRotate = !it.autoRotate) } }, "Turns the piano sideways when you turn your phone, if rotation lock is off")
-            }
-        }
+        Section("Reminders", 2) { RemindersCard(state) }
 
-        Section("Sound", 3) {
-            Card {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Volume", style = Type.label())
-                        Text("${s.volume}%", style = Type.label(), color = c.muted)
-                    }
-                    Slider(
-                        value = s.volume.toFloat(),
-                        onValueChange = { v -> val vol = (kotlin.math.round(v / 5f) * 5).toInt().coerceIn(0, 100); state.updateSettings { it.copy(volume = vol) } },
-                        valueRange = 0f..100f,
-                        steps = 19,
-                        colors = SliderDefaults.colors(thumbColor = c.grape, activeTrackColor = c.grape, inactiveTrackColor = c.track, activeTickColor = c.grape, inactiveTickColor = c.track),
-                        modifier = Modifier.fillMaxWidth().height(40.dp),
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Lesson sound", style = Type.label())
-                    Segmented(Instrument.pickable, s.instrument, { it.label }, { v -> state.updateSettings { it.copy(instrument = v) } })
-                    Text("The sound every lesson plays in. The Piano screen and Auto mode have their own; everything else is the synth.", style = Type.caption(), color = c.muted)
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Gap between notes", style = Type.label())
-                    Segmented(NoteGap.entries, s.gap, { it.label }, { v -> state.updateSettings { it.copy(gap = v) } })
-                }
-                SwitchRow("Tune on hold", s.holdArpeggio, { state.updateSettings { it.copy(holdArpeggio = !it.holdArpeggio) } }, "Press and hold anywhere outside a lesson for a short well-known lick on the synth")
-                SwitchRow("Startup sound", s.startupSound, { state.updateSettings { it.copy(startupSound = !it.startupSound) } }, "A quick well-known lick when the app opens")
-                Column(Modifier.dim(s.startupSound || s.holdArpeggio), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Startup, hold and toy piano volume", style = Type.label())
-                        Text("${s.startupVolume}%", style = Type.label(), color = c.muted)
-                    }
-                    Slider(
-                        value = s.startupVolume.toFloat(),
-                        onValueChange = { v -> val vol = (kotlin.math.round(v / 5f) * 5).toInt().coerceIn(0, 100); state.updateSettings { it.copy(startupVolume = vol) } },
-                        valueRange = 0f..100f,
-                        steps = 19,
-                        enabled = s.startupSound || s.holdArpeggio,
-                        colors = SliderDefaults.colors(thumbColor = c.grape, activeTrackColor = c.grape, inactiveTrackColor = c.track, activeTickColor = c.grape, inactiveTickColor = c.track),
-                        modifier = Modifier.fillMaxWidth().height(40.dp),
-                    )
-                }
-            }
-        }
-
-        Section("Practice", 4) {
+        Section("Practice", 3) {
             Card {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Questions per lesson", style = Type.label())
@@ -166,7 +115,77 @@ fun SettingsScreen(state: AppState) {
             }
         }
 
-        Section("Reset", 5) {
+        Section("Sound", 4) {
+            Card {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Volume", style = Type.label())
+                        Text("${s.volume}%", style = Type.label(), color = c.muted)
+                    }
+                    Slider(
+                        value = s.volume.toFloat(),
+                        onValueChange = { v -> val vol = (kotlin.math.round(v / 5f) * 5).toInt().coerceIn(0, 100); state.updateSettings { it.copy(volume = vol) } },
+                        valueRange = 0f..100f,
+                        steps = 19,
+                        colors = SliderDefaults.colors(thumbColor = c.grape, activeTrackColor = c.grape, inactiveTrackColor = c.track, activeTickColor = c.grape, inactiveTickColor = c.track),
+                        modifier = Modifier.fillMaxWidth().height(40.dp),
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Lesson sound", style = Type.label())
+                    Segmented(Instrument.pickable, s.instrument, { it.label }, { v -> state.updateSettings { it.copy(instrument = v) } })
+                    Text("The sound every lesson plays in. The Piano screen and Auto mode have their own; everything else is the synth.", style = Type.caption(), color = c.muted)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Gap between notes", style = Type.label())
+                    Segmented(NoteGap.entries, s.gap, { it.label }, { v -> state.updateSettings { it.copy(gap = v) } })
+                }
+                SwitchRow("Startup sound", s.startupSound, { state.updateSettings { it.copy(startupSound = !it.startupSound) } }, "A quick well-known lick when the app opens")
+                SwitchRow("Tune on hold", s.holdArpeggio, { state.updateSettings { it.copy(holdArpeggio = !it.holdArpeggio) } }, "Press and hold anywhere outside a lesson for a short well-known lick on the synth")
+                Column(Modifier.dim(s.startupSound || s.holdArpeggio), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Startup, hold and toy piano volume", style = Type.label())
+                        Text("${s.startupVolume}%", style = Type.label(), color = c.muted)
+                    }
+                    Slider(
+                        value = s.startupVolume.toFloat(),
+                        onValueChange = { v -> val vol = (kotlin.math.round(v / 5f) * 5).toInt().coerceIn(0, 100); state.updateSettings { it.copy(startupVolume = vol) } },
+                        valueRange = 0f..100f,
+                        steps = 19,
+                        enabled = s.startupSound || s.holdArpeggio,
+                        colors = SliderDefaults.colors(thumbColor = c.grape, activeTrackColor = c.grape, inactiveTrackColor = c.track, activeTickColor = c.grape, inactiveTickColor = c.track),
+                        modifier = Modifier.fillMaxWidth().height(40.dp),
+                    )
+                }
+            }
+        }
+
+        Section("Piano", 5) {
+            Card(padding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp)) {
+                SwitchRow("Show note names", s.showNames, { state.updateSettings { it.copy(showNames = !it.showNames) } })
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Label style", style = Type.label())
+                    Segmented(LabelMode.entries, s.labelMode, { it.label }, { v -> state.updateSettings { it.copy(labelMode = v) } })
+                }
+                SwitchRow("Notes on a staff", s.showStaff, { state.updateSettings { it.copy(showStaff = !it.showStaff) } }, "Writes the notes in music notation too, after each lesson answer, on the interval pages and in Auto mode")
+                SwitchRow("Colored keys", s.coloredKeys, { state.updateSettings { it.copy(coloredKeys = !it.coloredKeys) } }, "Each note of the scale gets its own color")
+                Row(Modifier.fillMaxWidth().height(20.dp).dim(s.coloredKeys), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(0, 2, 4, 5, 7, 9, 11).forEach { pc -> Box(Modifier.weight(1f).height(20.dp).clip(Pill).background(SOLID.getValue(pc))) }
+                }
+                SwitchRow("Auto-rotate piano", s.autoRotate, { state.updateSettings { it.copy(autoRotate = !it.autoRotate) } }, "Turns the piano sideways when you turn your phone, if rotation lock is off")
+            }
+        }
+
+        Section("Tutorials", 6) {
+            Card {
+                Text("The short first-time pop-ups that explain Interval training, Melodies, Auto mode and the Piano.", style = Type.body(14, 20), color = c.muted)
+                PillButton(if (tutorialsBack) "They will show again" else "Show tutorials again", Modifier.fillMaxWidth(), 48.dp, background = c.track) {
+                    state.resetTutorials(); tutorialsBack = true
+                }
+            }
+        }
+
+        Section("Reset", 7) {
             Card {
                 Text("Settings go back to how the app came: light mode, synth sound, note-name labels, 10 questions. Your lesson progress stays.", style = Type.body(14, 20), color = c.muted)
                 PillButton(
@@ -185,16 +204,7 @@ fun SettingsScreen(state: AppState) {
             }
         }
 
-        Section("Tutorials", 6) {
-            Card {
-                Text("The short first-time pop-ups that explain Interval training, Melodies, Auto mode and the Piano.", style = Type.body(14, 20), color = c.muted)
-                PillButton(if (tutorialsBack) "They will show again" else "Show tutorials again", Modifier.fillMaxWidth(), 48.dp, background = c.track) {
-                    state.resetTutorials(); tutorialsBack = true
-                }
-            }
-        }
-
-        Section("About", 7) {
+        Section("About", 8) {
             Card(gap = 8.dp) {
                 Text("Note Noodle: Interval Ear Training", style = Type.cardTitle(), color = c.head)
                 Text("Sounds", style = Type.label())
@@ -206,6 +216,74 @@ fun SettingsScreen(state: AppState) {
         }
     }
     PinnedBack(scroll, Brand.Lilac, "Back to home", title = "Settings") { state.pop() }
+    }
+}
+
+/** Daily lesson and Auto mode reminders, and the Auto mode goal that the Auto menu tracks. */
+@Composable
+private fun RemindersCard(state: AppState) {
+    val c = colors
+    val r = state.reminders
+    // Re-checked while the screen is open, so the warning goes once notifications are allowed.
+    var allowed by remember { mutableStateOf(ReminderAlarms.notificationsAllowed()) }
+    LaunchedEffect(r.anyOn) { while (true) { allowed = ReminderAlarms.notificationsAllowed(); delay(1000) } }
+    fun turnOn(change: (Reminders) -> Reminders) {
+        state.updateReminders(change)
+        if (state.reminders.anyOn && !ReminderAlarms.notificationsAllowed()) ReminderAlarms.askForNotifications()
+    }
+    Card {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Daily Auto mode goal", style = Type.label())
+            Dropdown(
+                (0..Reminders.MAX_GOAL step Reminders.GOAL_STEP).toList(), r.autoGoal, Reminders::goalLabel,
+                { v -> state.updateReminders { it.copy(autoGoal = v) } }, title = "Daily Auto mode goal",
+            )
+            val today = state.autoSeconds(localDay()) / 60
+            Swap(r.autoGoal > 0) { goal ->
+                Text(
+                    if (goal) "Auto mode keeps track of your time. Today: $today of ${r.autoGoal} minutes."
+                    else "Pick how many minutes of Auto mode you want each day. The Auto mode menu shows how you are doing.",
+                    style = Type.caption(), color = c.muted,
+                )
+            }
+        }
+
+        SwitchRow(
+            "Auto mode reminder", r.autoOn, { turnOn { it.copy(autoOn = !it.autoOn) } },
+            if (r.autoGoal > 0) "Reminds you when you have not reached today's goal yet." else "A nudge once a day to do some Auto mode. It stays quiet on days you have already used it.",
+        )
+        Reveal(r.autoOn) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TimeStepper("Remind me at", r.autoAt, { v -> state.updateReminders { it.copy(autoAt = v) } }, ::clockLabel)
+                Reveal(r.autoGoal > 0) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Keep reminding me", style = Type.label())
+                        Dropdown(Reminders.EVERY, r.autoEvery, Reminders::everyLabel, { v -> state.updateReminders { it.copy(autoEvery = v) } }, title = "Keep reminding me")
+                        Text(
+                            if (r.autoEvery > 0 && r.autoAt + r.autoEvery > r.nudgeUntil)
+                                "Reminders stop at ${clockLabel(r.nudgeUntil)}, so this gap leaves no time for a second one. Try an earlier time or a shorter gap."
+                            else "Until you reach your goal for the day. Reminders stop at ${clockLabel(r.nudgeUntil)}.",
+                            style = Type.caption(), color = c.muted,
+                        )
+                    }
+                }
+            }
+        }
+
+        SwitchRow(
+            "Lesson reminder", r.lessonsOn, { turnOn { it.copy(lessonsOn = !it.lessonsOn) } },
+            "A nudge once a day to do a lesson. It stays quiet on days you have already finished one.",
+        )
+        Reveal(r.lessonsOn) {
+            TimeStepper("Remind me at", r.lessonsAt, { v -> state.updateReminders { it.copy(lessonsAt = v) } }, ::clockLabel)
+        }
+
+        Reveal(r.anyOn && !allowed) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Notifications are off for Note Noodle, so reminders cannot show. Allow them here, or in your phone's settings.", style = Type.caption(), color = Brand.Coral)
+                PillButton("Allow notifications", Modifier.fillMaxWidth(), 44.dp, background = c.track) { ReminderAlarms.askForNotifications() }
+            }
+        }
     }
 }
 

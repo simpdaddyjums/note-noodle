@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,6 +68,7 @@ import com.notenoodle.app.model.LabelMode
 import com.notenoodle.app.model.MIDDLE_C
 import com.notenoodle.app.model.ScaleKind
 import com.notenoodle.app.model.dayLabel
+import com.notenoodle.app.platform.ReminderAlarms
 import com.notenoodle.app.platform.SessionControls
 import com.notenoodle.app.platform.keepScreenOn
 import com.notenoodle.app.platform.localDay
@@ -76,6 +76,9 @@ import com.notenoodle.app.ui.components.BackIcon
 import com.notenoodle.app.ui.components.BookIcon
 import com.notenoodle.app.ui.components.Card
 import com.notenoodle.app.ui.components.CloseIcon
+import com.notenoodle.app.ui.components.Dropdown
+import com.notenoodle.app.ui.components.ProgressBar
+import com.notenoodle.app.ui.components.Tag
 import com.notenoodle.app.ui.components.Pill
 import com.notenoodle.app.ui.components.PillButton
 import com.notenoodle.app.ui.components.PinnedBack
@@ -106,18 +109,6 @@ import kotlin.random.Random
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 
-/** One pickable pill: grape when chosen. */
-@Composable
-private fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, pad: Dp = 14.dp, onClick: () -> Unit) {
-    val c = colors
-    Box(
-        modifier.height(40.dp).juicy(c.grape, squish = 0.92f).clip(Pill).background(animateColorAsState(if (on) c.grape else c.track, tween(180), label = "chip").value)
-            .clickable(role = Role.RadioButton, onClick = onClick).padding(horizontal = pad),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, style = Type.label(), color = animateColorAsState(if (on) Brand.White else c.ink, tween(180), label = "chipText").value, maxLines = 1)
-    }
-}
 
 @Composable
 private fun Section(title: String, order: Int, content: @Composable () -> Unit) {
@@ -139,6 +130,7 @@ private fun sliderColors() = colors.let { c ->
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AutoScreen(state: AppState) {
+    var introDone by remember { mutableStateOf(state.hasSeen("tutAuto")) }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         AutoScreenBody(state)
         TutorialPopup(
@@ -149,7 +141,46 @@ fun AutoScreen(state: AppState) {
                 "Don't worry if some of these options don't mean much yet. The defaults work well, and they pick up right where the first lesson level, C major, leaves off. Change anything you like: nothing here can break.",
             ),
             Brand.Mint,
+            onClose = { introDone = true },
         ) { fg -> PlayIcon(fg, 30.dp) }
+        // Straight after the first-time card: reminders are off unless you ask for them.
+        if (introDone) {
+            TutorialPopup(
+                state, "askAutoReminders", "Want a daily reminder?",
+                listOf(
+                    "Note Noodle can nudge you each day to put Auto mode on. Reminders are off unless you turn them on.",
+                    "Yes sets one for 6:00 pm. You can change the time, set a daily goal (the Today card at the top tracks it), add a lesson reminder or turn them all off any time in Settings, under Reminders.",
+                ),
+                Brand.Sunshine,
+                button = "Yes, remind me",
+                secondary = "No thanks",
+                onClose = { yes ->
+                    if (yes) {
+                        state.updateReminders { it.copy(autoOn = true) }
+                        ReminderAlarms.askForNotifications()
+                    }
+                },
+            ) { fg -> BellIcon(fg, 30.dp) }
+        }
+    }
+}
+
+/** A small bell for the reminder question. */
+@Composable
+private fun BellIcon(color: Color, size: Dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val w = this.size.width; val h = this.size.height
+        val body = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.22f, h * 0.72f)
+            cubicTo(w * 0.28f, h * 0.62f, w * 0.26f, h * 0.5f, w * 0.28f, h * 0.42f)
+            cubicTo(w * 0.31f, h * 0.24f, w * 0.42f, h * 0.16f, w * 0.5f, h * 0.16f)
+            cubicTo(w * 0.58f, h * 0.16f, w * 0.69f, h * 0.24f, w * 0.72f, h * 0.42f)
+            cubicTo(w * 0.74f, h * 0.5f, w * 0.72f, h * 0.62f, w * 0.78f, h * 0.72f)
+            close()
+        }
+        drawPath(body, color)
+        drawCircle(color, w * 0.08f, androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.8f))
+        drawCircle(color, w * 0.05f, androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.12f))
     }
 }
 
@@ -180,31 +211,24 @@ private fun AutoScreenBody(state: AppState) {
                 PillButton("About", height = 44.dp, textStyle = Type.label(), leading = { BookIcon(c.ink, 18.dp) }, horizontalPadding = 14.dp) { state.push(Screen.AutoAbout) }
             }
 
+            Section("Today", 1) { PracticeTracker(state) }
+
             Section("Key", 1) {
                 Card(gap = 8.dp) {
-                    KEY_NAMES.indices.chunked(6).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            row.forEach { k -> Chip(KEY_NAMES[k], !cfg.randomKey && cfg.key == k, Modifier.weight(1f), pad = 0.dp) { state.updateAuto { it.copy(key = k, randomKey = false) } } }
-                        }
-                    }
-                    Chip("Random key", cfg.randomKey, Modifier.fillMaxWidth()) { state.updateAuto { it.copy(randomKey = true) } }
+                    // -1 stands for "Random key" in the list, after the twelve keys.
+                    Dropdown(
+                        KEY_NAMES.indices.toList() + RANDOM_KEY, if (cfg.randomKey) RANDOM_KEY else cfg.key,
+                        { k -> if (k == RANDOM_KEY) "Random key" else KEY_NAMES[k] },
+                        { k -> state.updateAuto { if (k == RANDOM_KEY) it.copy(randomKey = true) else it.copy(key = k, randomKey = false) } },
+                        title = "Key",
+                        detail = { k -> if (k == RANDOM_KEY) "A new key as you go" else null },
+                    )
                     Reveal(cfg.randomKey) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Pick keys from", style = Type.label())
-                                RandomKeys.entries.forEach { pool ->
-                                    Chip(pool.label, cfg.keyPool == pool, Modifier.fillMaxWidth()) { state.updateAuto { it.copy(keyPool = pool) } }
-                                }
-                                Swap(cfg.keyPool) { pool ->
-                                    Text(
-                                        when (pool) {
-                                            RandomKeys.ALL -> "Any of the 12 keys."
-                                            RandomKeys.NATURALS -> "C, D, E, F, G, A and B: no sharps or flats."
-                                            RandomKeys.ACCIDENTALS -> "D♭, E♭, F♯, A♭ and B♭."
-                                        },
-                                        style = Type.caption(), color = c.muted,
-                                    )
-                                }
+                                Dropdown(RandomKeys.entries, cfg.keyPool, { it.label }, { v -> state.updateAuto { it.copy(keyPool = v) } }, title = "Pick keys from", detail = ::poolDetail)
+                                Swap(cfg.keyPool) { pool -> Text(poolDetail(pool), style = Type.caption(), color = c.muted) }
                             }
                             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Change the key", style = Type.label())
@@ -230,12 +254,22 @@ private fun AutoScreenBody(state: AppState) {
 
             Section("Scale", 2) {
                 Card {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ScaleKind.entries.forEach { s -> Chip(s.label, cfg.scale == s) { state.updateAuto { it.copy(scale = s) } } }
-                    }
+                    Dropdown(ScaleKind.entries, cfg.scale, { it.label }, { v -> state.updateAuto { it.copy(scale = v) } }, title = "Scale")
                 }
             }
 
+            Section("Options", 3) {
+                Card {
+                    SwitchRow(
+                        "Advanced options", state.autoAdvanced, { state.showAutoAdvanced(!state.autoAdvanced) },
+                        if (state.autoAdvanced) "Sound, session length, how each note plays and the voice."
+                        else "Off: a ${cfg.timeLabel.lowercase()} session with your current sound and voice. Turn on to change them.",
+                    )
+                }
+            }
+
+            Reveal(state.autoAdvanced) {
+            Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
             Section("Sound", 3) {
                 Card {
                     Segmented(Instrument.entries, cfg.instrument, { it.label }, { v -> state.updateAuto { it.copy(instrument = v) } }, textSize = 13)
@@ -314,6 +348,9 @@ private fun AutoScreenBody(state: AppState) {
                         Text("The voice could not be started on this phone, so answers will only show on the screen.", style = Type.caption(), color = c.muted)
                     }
                 }
+            }
+
+            }
             }
 
             // Every scored session in the key and scale picked above, newest first.
@@ -412,6 +449,86 @@ private const val HISTORY_SHOWN = 8
 /** One note in this many is the key note again, at the same pitch. */
 private const val UNISON_ODDS = 50
 
+/**
+ * Today's Auto mode time against the daily goal, and the last seven days as little bars.
+ * The goal and reminders themselves live in Settings.
+ */
+@Composable
+private fun PracticeTracker(state: AppState) {
+    val c = colors
+    val goal = state.reminders.autoGoal
+    val today = remember { localDay() }
+    val week = (6 downTo 0).map { back -> today - back to state.autoSeconds(today - back) / 60 }
+    val mins = week.last().second
+    val met = goal > 0 && mins >= goal
+    Card(gap = 12.dp) {
+        // the day streak counts any practice: Auto mode, a lesson or a melody
+        val streak = state.streak(); val best = state.longestStreak()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.notenoodle.app.ui.components.FlameIcon(24.dp, lit = streak > 0)
+            Text(
+                when (streak) { 0 -> "No streak yet"; 1 -> "1-day streak"; else -> "$streak-day streak" },
+                style = Type.strong(), color = c.head, modifier = Modifier.weight(1f),
+            )
+            Text(if (best <= 0) "Practice today to start one" else "Longest: ${if (best == 1) "1 day" else "$best days"}", style = Type.caption(), color = c.muted)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                when {
+                    goal == 0 -> if (mins == 1) "1 minute today" else "$mins minutes today"
+                    else -> "$mins of $goal minutes today"
+                },
+                style = Type.strong(), color = c.head, modifier = Modifier.weight(1f),
+            )
+            Reveal(met, horizontal = true) { Tag("Goal met!", Brand.Mint) }
+        }
+        if (goal > 0) {
+            val fill by androidx.compose.animation.core.animateFloatAsState(
+                (mins / goal.toFloat()).coerceIn(0f, 1f), androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 120f), label = "goal",
+            )
+            ProgressBar(fill, 12.dp, if (met) Brand.Mint else Brand.Sunshine)
+        }
+        val top = maxOf(goal, week.maxOf { it.second }, 1)
+        Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            week.forEach { (day, m) ->
+                val isToday = day == today
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "${dayLabel(day, today)}: $m minutes" }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val h by androidx.compose.animation.core.animateFloatAsState((m / top.toFloat()).coerceIn(0f, 1f), androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 140f), label = "day")
+                    val reached = goal > 0 && m >= goal
+                    Box(Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.BottomCenter) {
+                        Box(
+                            Modifier.fillMaxWidth().height((40 * h).dp.coerceAtLeast(4.dp)).clip(Pill)
+                                .background(if (m == 0) c.track else if (reached) Brand.Mint else Brand.Sunshine),
+                        )
+                    }
+                    Text(WEEKDAY_LETTERS[(day + 3).mod(7).toInt()], style = Type.caption(), color = if (isToday) c.head else c.muted)
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                if (goal == 0) "Set a daily goal and reminders in Settings." else "Change your goal and reminders in Settings.",
+                style = Type.caption(), color = c.muted, modifier = Modifier.weight(1f),
+            )
+            PillButton("Settings", height = 36.dp, background = c.track, textStyle = Type.label(), horizontalPadding = 14.dp) { state.push(Screen.Settings) }
+        }
+    }
+}
+
+private const val RANDOM_KEY = -1
+
+private fun poolDetail(pool: RandomKeys): String = when (pool) {
+    RandomKeys.ALL -> "Any of the 12 keys."
+    RandomKeys.NATURALS -> "C, D, E, F, G, A and B: no sharps or flats."
+    RandomKeys.ACCIDENTALS -> "D♭, E♭, F♯, A♭ and B♭."
+}
+
+/** Monday first; day 0 (1 Jan 1970) was a Thursday. */
+private val WEEKDAY_LETTERS = listOf("M", "T", "W", "T", "F", "S", "S")
+
+/** Auto mode time is saved every this many seconds while a session plays. */
+private const val LOG_EVERY_S = 10
+
 /** The lowest and highest keys of an 88-key piano, A0 and C8, for Random octave on the whole piano. */
 private const val PIANO_LOWEST = 21
 private const val PIANO_HIGHEST = 108
@@ -467,9 +584,22 @@ fun AutoRunScreen(state: AppState) {
         if (count == 0) state.pop() else state.replace(Screen.AutoScore(count, (elapsedMs / 1000).toInt()))
     }
 
+    // Played time (not paused time) counts toward today's Auto mode goal, saved as it goes.
+    var unloggedMs by remember { mutableLongStateOf(0L) }
+    fun logTime(all: Boolean) {
+        val secs = (unloggedMs / 1000).toInt()
+        if (secs <= 0 || (!all && secs < LOG_EVERY_S)) return
+        state.addAutoTime(secs)
+        unloggedMs -= secs * 1000L
+    }
+
     DisposableEffect(Unit) {
         keepScreenOn(true)
-        onDispose { keepScreenOn(false); voice.stop(); SessionControls.hide() }
+        onDispose {
+            keepScreenOn(false); voice.stop(); SessionControls.hide()
+            logTime(all = true)
+            ReminderAlarms.reschedule()   // today's goal may be met now, so no more nudges
+        }
     }
 
     // The same Pause and End in the notification shade and on the lock screen.
@@ -489,7 +619,12 @@ fun AutoRunScreen(state: AppState) {
         while (true) {
             delay(200)
             val now = TimeSource.Monotonic.markNow()
-            if (!paused) elapsedMs += (now - mark).inWholeMilliseconds
+            if (!paused && !finished) {
+                val step = (now - mark).inWholeMilliseconds
+                elapsedMs += step
+                unloggedMs += step
+                logTime(all = false)
+            }
             mark = now
         }
     }
@@ -596,6 +731,14 @@ fun AutoRunScreen(state: AppState) {
             }
         }
 
+        // How far today's Auto mode time is from the daily goal, counting this session as it plays.
+        val goalSecs = state.reminders.autoGoal * 60
+        if (goalSecs > 0) {
+            val today = remember { localDay() }
+            val doneSecs = state.autoSeconds(today) + (unloggedMs / 1000).toInt()
+            GoalStrip(doneSecs, goalSecs, Modifier.bounceIn(1))
+        }
+
         Column(Modifier.weight(1f).fillMaxWidth().bounceIn(1), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
             Box(
                 Modifier.size(220.dp).graphicsLayer { val s = 1f + 0.06f * pulse + 0.05f * pop; scaleX = s; scaleY = s }.clip(CircleShape).background(discColor),
@@ -641,8 +784,14 @@ fun AutoRunScreen(state: AppState) {
             Reveal(stage != AutoStage.KEY && note != null && state.settings.showStaff) { Staff(written, Modifier.widthIn(max = 300.dp), height = 88.dp) }
             // One dot per play of this note, filling as they go.
             Row(Modifier.height(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (stage != AutoStage.KEY) repeat(cfg.plays) { i ->
-                    Box(Modifier.size(12.dp).clip(CircleShape).background(if (i < playIndex) c.grape else c.dot))
+                Reveal(stage != AutoStage.KEY, horizontal = true) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        repeat(cfg.plays) { i ->
+                            val dot by animateColorAsState(if (i < playIndex) c.grape else c.dot, tween(200), label = "dot")
+                            val pop by androidx.compose.animation.core.animateFloatAsState(if (i < playIndex) 1f else 0.8f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f), label = "dotPop")
+                            Box(Modifier.size(12.dp).graphicsLayer { scaleX = pop; scaleY = pop }.clip(CircleShape).background(dot))
+                        }
+                    }
                 }
             }
         }
@@ -652,6 +801,24 @@ fun AutoRunScreen(state: AppState) {
             PillButton(if (paused) "Resume" else "Pause", Modifier.weight(3f), 56.dp, leading = if (paused) ({ PlayIcon(c.ink, 16.dp) }) else null, horizontalPadding = 10.dp) { paused = !paused }
             PrimaryButton(if (count == 0) "End" else "End and score", Modifier.weight(4f), 56.dp, ) { end() }
         }
+    }
+}
+
+/** A slim bar under the session header: the time left to today's goal, or that it's been met. */
+@Composable
+private fun GoalStrip(doneSecs: Int, goalSecs: Int, modifier: Modifier = Modifier) {
+    val c = colors
+    val met = doneSecs >= goalSecs
+    val fill by animateFloatAsState((doneSecs.toFloat() / goalSecs).coerceIn(0f, 1f), tween(400), label = "goal")
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (met) "Today's goal is met" else "${clock((goalSecs - doneSecs) * 1000L)} to today's goal",
+                style = Type.label(), color = c.head, modifier = Modifier.weight(1f),
+            )
+            Text("${doneSecs / 60} of ${goalSecs / 60} min", style = Type.caption(), color = c.muted)
+        }
+        ProgressBar(fill, 8.dp, if (met) Brand.Mint else Brand.Sunshine, track = c.surface)
     }
 }
 

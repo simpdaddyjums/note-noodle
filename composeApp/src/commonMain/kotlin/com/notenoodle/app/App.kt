@@ -41,12 +41,15 @@ import com.notenoodle.app.model.Instrument
 import com.notenoodle.app.model.LessonKey
 import com.notenoodle.app.model.LessonSession
 import com.notenoodle.app.model.MelodyBest
+import com.notenoodle.app.model.PracticeLog
+import com.notenoodle.app.model.Reminders
 import com.notenoodle.app.model.Progress
 import com.notenoodle.app.model.ScaleKind
 import com.notenoodle.app.model.TIPS
 import com.notenoodle.app.model.Tip
 import com.notenoodle.app.platform.OrientationMode
 import com.notenoodle.app.platform.Prefs
+import com.notenoodle.app.platform.ReminderAlarms
 import com.notenoodle.app.platform.applySystemBars
 import com.notenoodle.app.platform.localDay
 import com.notenoodle.app.platform.requestOrientation
@@ -75,6 +78,13 @@ import com.notenoodle.app.ui.theme.AppTheme
 import com.notenoodle.app.ui.theme.colors
 import com.notenoodle.app.ui.theme.resolveDark
 import kotlinx.coroutines.CoroutineScope
+
+/** Set by the phone when a reminder notification is tapped: which part of the app to open. */
+object OpenRequest {
+    const val AUTO = "auto"
+    const val LESSONS = "lessons"
+    var target by mutableStateOf<String?>(null)
+}
 
 sealed interface Screen {
     data object Home : Screen
@@ -114,6 +124,39 @@ class AppState(private val prefs: Prefs, engine: AudioEngine, scope: CoroutineSc
         return AutoHistory.load(prefs, key, scale)
     }
 
+    var reminders by mutableStateOf(Reminders.load(prefs))
+        private set
+
+    fun updateReminders(change: (Reminders) -> Reminders) {
+        val new = change(reminders)
+        if (new == reminders) return
+        reminders = new.also { it.save(prefs) }
+        ReminderAlarms.reschedule()
+    }
+
+    /** Bumped whenever Auto mode time is logged, so the tracker re-reads. */
+    private var practiceVersion by mutableStateOf(0)
+
+    /** Seconds of Auto mode played on [day] (from [localDay]). */
+    fun autoSeconds(day: Long): Int {
+        practiceVersion
+        return PracticeLog.autoSeconds(prefs, day)
+    }
+
+    fun addAutoTime(seconds: Int) {
+        if (seconds <= 0) return
+        PracticeLog.addAutoSeconds(prefs, seconds)
+        practiceVersion++
+    }
+
+    /** A lesson or melody was finished today, so today's lesson reminder can stay quiet. */
+    fun markLessonPracticed() { PracticeLog.markLesson(prefs); practiceVersion++ }
+
+    /** Days in a row with some practice, and the longest run so far. */
+    fun streak(): Int { practiceVersion; return PracticeLog.streak(prefs, localDay()) }
+    fun practisedToday(): Boolean { practiceVersion; return PracticeLog.practised(prefs, localDay()) }
+    fun longestStreak(): Int { practiceVersion; return PracticeLog.longestStreak(prefs, localDay()) }
+
     fun saveAutoSession(stars: Int, notes: Int) {
         AutoHistory.add(prefs, autoConfig.historyKey, autoConfig.scale, AutoEntry(localDay(), stars, notes))
         autoHistoryVersion++
@@ -141,6 +184,7 @@ class AppState(private val prefs: Prefs, engine: AudioEngine, scope: CoroutineSc
     fun saveMelodyResult(level: Int, clean: Int, total: Int) {
         val old = melodyBest(level)
         if (old == null || clean * old.total > old.clean * total) prefs.put("melody.best.$level", MelodyBest(clean, total).encode())
+        markLessonPracticed()
         melodyVersion++
     }
 
@@ -174,6 +218,11 @@ class AppState(private val prefs: Prefs, engine: AudioEngine, scope: CoroutineSc
     }
 
     fun rememberLaunchMode() { prefs.put("lastLaunchMode", tapMusic.lastLaunchMode) }
+
+    /** Auto mode's menu shows only the key and scale unless the advanced options are turned on. */
+    var autoAdvanced by mutableStateOf(prefs.get("auto.advanced") == "1")
+        private set
+    fun showAutoAdvanced(on: Boolean) { autoAdvanced = on; prefs.put("auto.advanced", if (on) "1" else "0") }
 
     /** One-time notices ("seen.<key>"). */
     fun hasSeen(key: String): Boolean = prefs.get("seen.$key") == "1"
@@ -228,9 +277,30 @@ fun App() {
     // The synth (licks, toy piano, About tune) is ready from the start; sampled instruments load on
     // the screens that are about to use them (the lesson intro, the Piano screen), so nothing ever
     // starts on a sound that is still decoding and memory stays modest on small phones.
-    LaunchedEffect(Unit) { state.player.preload(Instrument.PLAYFUL) }
+    LaunchedEffect(Unit) {
+        state.player.preload(Instrument.PLAYFUL)
+        // Once the opening tune has had its moment, the piano starts loading in the background so the
+        // Piano screen (and piano lessons) are ready by the time anyone gets there.
+        kotlinx.coroutines.delay(2500)
+        listOf(state.settings.pianoInstrument, Instrument.PIANO).distinct()
+            .filter { it.sampled }
+            .forEach { state.player.preload(it, 21..108) }   // all 88 keys
+    }
 
     val screen = state.current
+    LaunchedEffect(Unit) { ReminderAlarms.reschedule() }
+    LaunchedEffect(screen) { if (screen is Screen.Complete) state.markLessonPracticed() }
+    // A tapped reminder opens its part of the app, unless a session is running.
+    val opening = OpenRequest.target
+    LaunchedEffect(opening) {
+        if (opening == null) return@LaunchedEffect
+        OpenRequest.target = null
+        if (state.current is Screen.AutoRun || state.current is Screen.Training || state.current is Screen.MelodyPlay) return@LaunchedEffect
+        when (opening) {
+            OpenRequest.AUTO -> state.popTo(Screen.Auto)
+            OpenRequest.LESSONS -> state.popTo(Screen.Lessons)
+        }
+    }
     LaunchedEffect(screen, settings.autoRotate) {
         if (screen !is Screen.Piano) requestOrientation(OrientationMode.PORTRAIT)
     }

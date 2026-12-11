@@ -38,6 +38,7 @@ import com.notenoodle.app.ui.theme.solidFor
  */
 @Composable
 fun CheatSheet(
+    visible: Boolean,
     semis: List<Int>,
     player: Player,
     instrument: Instrument,
@@ -46,7 +47,16 @@ fun CheatSheet(
     onClose: () -> Unit,
 ) {
     val c = colors
-    Box(Modifier.fillMaxSize().background(c.scrim).clickable(role = Role.Button, onClick = onClose).padding(top = 48.dp), contentAlignment = Alignment.BottomCenter) {
+    // The dimmed backdrop fades in while the sheet springs up from the bottom, and its cards bounce in one by one.
+    androidx.compose.animation.AnimatedVisibility(visible, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160))) {
+        Box(Modifier.fillMaxSize().background(c.scrim).clickable(role = Role.Button, onClick = onClose))
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible,
+        enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 380f)) { it } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)),
+        exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(200)) { it } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)),
+    ) {
+    Box(Modifier.fillMaxSize().padding(top = 48.dp), contentAlignment = Alignment.BottomCenter) {
         Column(
             Modifier.fillMaxWidth().fillMaxHeight().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.canvas)
                 .clickable(enabled = false) {}.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 24.dp),
@@ -61,7 +71,7 @@ fun CheatSheet(
                 RoundIconButton(c.surface, "Close cheat sheet", 44.dp, onClick = onClose) { CloseIcon(c.ink, 18.dp) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                semis.sorted().forEach { s ->
+                semis.sorted().forEachIndexed { i, s ->
                     val info = INTERVAL_INFO.getValue(s)
                     val note = semiNote(s)
                     val pair = when {
@@ -70,7 +80,7 @@ fun CheatSheet(
                         reverse -> "$note down to C"
                         else -> "C up to $note"
                     }
-                    Card(gap = 6.dp, padding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)) {
+                    Card(modifier = Modifier.bounceIn(2 + i), gap = 6.dp, padding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Box(Modifier.size(16.dp).clip(CircleShape).background(solidFor(s)))
                             Column(Modifier.weight(1f)) {
@@ -88,6 +98,7 @@ fun CheatSheet(
                 Box(Modifier.height(4.dp))
             }
         }
+    }
     }
 }
 

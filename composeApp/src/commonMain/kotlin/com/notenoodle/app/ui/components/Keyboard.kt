@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -53,7 +54,6 @@ enum class Badge { RIGHT, WRONG }
 data class WhiteKey(
     val color: Color,
     val label: String? = null,
-    val bubble: Color = Brand.White,
     val enabled: Boolean = true,
     val badge: Badge? = null,
     val description: String = "",
@@ -70,7 +70,7 @@ data class BlackKey(
     val label: Pair<String, String>? = null,
     val onPress: (() -> Unit)? = null,
     val onRelease: (() -> Unit)? = null,
-    /** One short label ("♭3", "E♭", "Me") in a bubble, for a black key that is an answer in a lesson. */
+    /** One short label ("♭3", "E♭", "Me"), for a black key that is an answer in a lesson. */
     val text: String? = null,
     val badge: Badge? = null,
 )
@@ -88,7 +88,6 @@ fun Keyboard(
     height: Dp = 232.dp,
     frameRadius: Dp = 28.dp,
     framePadding: Dp = 10.dp,
-    labelSize: Dp = 30.dp,
     badgeTop: Dp = 88.dp,
     /** Ignore [height] and fill whatever height the parent gives (landscape piano). */
     fillHeight: Boolean = false,
@@ -153,18 +152,10 @@ fun Keyboard(
                     )
                     Box(
                         Modifier.width(w).fillMaxHeight()
-                            .then(if (k.enabled && k.onPress != null) Modifier.juicy(k.color, squish = 0.96f, squishAlways = true) else Modifier)
+                            .then(if (k.enabled && k.onPress != null) Modifier.juicy(k.color, squish = 0.96f, squishAlways = true, fade = false) else Modifier)
                             .clip(shape).background(k.color).keyPress(k.enabled, k.description, k.onPress, k.onRelease, pointer = !glide),
                     ) {
-                        if (k.label != null) {
-                            Box(
-                                Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).height(labelSize).widthIn(min = labelSize)
-                                    .clip(Pill).background(k.bubble).padding(horizontal = 4.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(k.label, style = Type.bold(size = 12, line = 16), color = Brand.InkOnColor, textAlign = TextAlign.Center, maxLines = 1)
-                            }
-                        }
+                        if (k.label != null) WhiteLabel(k.label, k.color, Modifier.align(Alignment.BottomCenter))
                         if (k.badge != null) {
                             val right = k.badge == Badge.RIGHT
                             Box(
@@ -182,7 +173,7 @@ fun Keyboard(
                 val left = (w + gap) * (b.afterIndex + 1) - gap / 2 - bw / 2
                 Box(
                     Modifier.offset(x = left).width(bw).height(bh)
-                        .then(if (b.onPress != null) Modifier.juicy(Brand.Lilac, squish = 0.96f, squishAlways = true) else Modifier)
+                        .then(if (b.onPress != null) Modifier.juicy(Brand.Lilac, squish = 0.96f, squishAlways = true, fade = false) else Modifier)
                         .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomEnd = 12.dp, bottomStart = 12.dp))
                         .background(b.color)
                         .keyPress(b.onPress != null, b.description, b.onPress, b.onRelease, pointer = !glide),
@@ -198,27 +189,34 @@ fun Keyboard(
                             if (right) CheckIcon(Brand.InkOnColor, 12.dp, stroke = 0.16f) else CloseIcon(Brand.White, 10.dp)
                         }
                     }
-                    if (b.text != null) {
-                        Box(
-                            Modifier.padding(bottom = 6.dp).height(20.dp).widthIn(min = 20.dp).clip(Pill).background(Brand.White).padding(horizontal = 2.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(b.text, style = Type.bold(size = 10, line = 12), color = Brand.InkOnColor, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                        }
-                    }
-                    if (b.label != null) {
-                        androidx.compose.foundation.layout.Column(
-                            Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(8.dp)).background(Brand.White.copy(alpha = 0.92f)).padding(horizontal = 3.dp, vertical = 2.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(b.label.first, style = Type.bold(size = 9, line = 11), color = Brand.InkOnColor, maxLines = 1)
-                            Text(b.label.second, style = Type.bold(size = 9, line = 11), color = Brand.InkOnColor, maxLines = 1)
-                        }
-                    }
+                    if (b.text != null) BlackLabel(listOf(b.text))
+                    if (b.label != null) BlackLabel(listOf(b.label.first, b.label.second))
                 }
             }
             }
         }
+    }
+}
+
+/** A note name on a natural: white heading letters with a soft shadow, or ink on a plain key. */
+@Composable
+private fun WhiteLabel(text: String, key: Color, modifier: Modifier) {
+    val plain = key.luminance() > 0.72f
+    Text(
+        text, modifier.padding(bottom = 12.dp),
+        style = Type.heading(size = if (text.length > 2) 14 else 20, line = 22).copy(
+            shadow = if (plain) null else androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.18f), Offset(0f, 2f), 4f),
+        ),
+        color = if (plain) Brand.InkOnColor else Brand.White, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+    )
+}
+
+/** A note name on a sharp or flat key: one or two lines of white heading letters. */
+@Composable
+private fun BlackLabel(lines: List<String>) {
+    val two = lines.size > 1
+    androidx.compose.foundation.layout.Column(Modifier.padding(bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        lines.forEach { Text(it, style = Type.heading(size = if (two) 11 else 13, line = 14), color = Brand.White, maxLines = 1, softWrap = false) }
     }
 }
 

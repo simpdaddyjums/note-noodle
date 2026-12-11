@@ -164,7 +164,7 @@ fun SparkleOverlay(state: SparkleState) {
  * bubbles where it landed. Works alongside `clickable`, which keeps handling the click itself.
  */
 @Composable
-fun Modifier.juicy(color: Color? = null, squish: Float = 0.93f, sound: Boolean = true, squishAlways: Boolean = true): Modifier {
+fun Modifier.juicy(color: Color? = null, squish: Float = 0.93f, sound: Boolean = true, squishAlways: Boolean = true, fade: Boolean = true): Modifier {
     val sparkles = LocalSparkles.current
     // Read through state holders so a colour change mid-press (a piano key lighting up) does not
     // restart the gesture handler and leave the element stuck in its pressed scale.
@@ -179,7 +179,8 @@ fun Modifier.juicy(color: Color? = null, squish: Float = 0.93f, sound: Boolean =
                         else spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMediumLow),
         label = "squish",
     )
-    val dim by animateFloatAsState(if (pressed) 0.85f else 1f, label = "dim")
+    // [fade] off for piano keys: a see-through key would show the keys behind it.
+    val dim by animateFloatAsState(if (pressed && fade) 0.85f else 1f, label = "dim")
     return this
         .onGloballyPositioned { coords = it }
         .graphicsLayer { scaleX = scale; scaleY = scale; alpha = dim }

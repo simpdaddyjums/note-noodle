@@ -31,7 +31,7 @@ import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
 
 /** Every first-time notice's key, so Settings can bring them all back. */
-val TUTORIAL_KEYS = listOf("intervalsIntro", "takeYourTime", "replayHint", "tutPiano", "tutAuto", "tutMelodies", "tutMelodyPlay")
+val TUTORIAL_KEYS = listOf("intervalsIntro", "takeYourTime", "replayHint", "tutPiano", "tutAuto", "askAutoReminders", "tutMelodies", "tutMelodyPlay", "helpButton", "lessonsButton")
 
 /**
  * A short "what is this" card shown the first time a screen opens. [key] is remembered once it is dismissed;
@@ -45,13 +45,17 @@ fun TutorialPopup(
     lines: List<String>,
     accent: Color,
     button: String = "Got it",
+    /** A second, quieter choice under the main button ("No thanks"). */
+    secondary: String? = null,
+    /** Runs after the card closes: [yes] is true for the main button. */
+    onClose: (yes: Boolean) -> Unit = {},
     icon: @Composable (Color) -> Unit,
 ) {
     val seen = remember(key) { state.hasSeen(key) }
     if (seen) return
     var open by remember(key) { mutableStateOf(true) }
-    if (!open) return
     val c = colors
+    Leaving(open) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(enabled = false) {})
         val wide = maxWidth > maxHeight * 1.15f
@@ -67,7 +71,11 @@ fun TutorialPopup(
             lines.forEachIndexed { i, t ->
                 Text(t, Modifier.bounceIn(4 + i), style = if (i == 0) Type.body(16, 24) else Type.body(15, 22), color = if (i == 0) c.ink else c.muted, textAlign = TextAlign.Center)
             }
-            PrimaryButton(button, Modifier.fillMaxWidth().padding(top = 4.dp).bounceIn(6), 56.dp) { state.markSeen(key); open = false }
+            PrimaryButton(button, Modifier.fillMaxWidth().padding(top = 4.dp).bounceIn(6), 56.dp) { state.markSeen(key); open = false; onClose(true) }
+            if (secondary != null) {
+                PillButton(secondary, Modifier.fillMaxWidth().bounceIn(7), 48.dp, background = c.track) { state.markSeen(key); open = false; onClose(false) }
+            }
         }
+    }
     }
 }

@@ -39,6 +39,7 @@ import com.notenoodle.app.model.LessonStatus
 import com.notenoodle.app.model.Lessons
 import com.notenoodle.app.model.MelodyBook
 import com.notenoodle.app.model.MelodyLevel
+import com.notenoodle.app.ui.components.Leaving
 import com.notenoodle.app.ui.components.BackIcon
 import com.notenoodle.app.ui.components.BookIcon
 import com.notenoodle.app.ui.components.Card
@@ -153,7 +154,7 @@ fun LessonsScreen(state: AppState) {
         }
     }
     PinnedBack(scroll, Brand.Coral, "Back to home", title = "Interval training") { state.pop() }
-    if (intro) {
+    Leaving(intro) {
         // The very first time Interval training opens: what an interval is and why it matters, short.
         Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(enabled = false) {}.padding(16.dp), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
             Column(
@@ -184,7 +185,8 @@ fun LessonsScreen(state: AppState) {
                 PrimaryButton("Let's go", Modifier.fillMaxWidth().padding(top = 4.dp), 56.dp) { state.markSeen("intervalsIntro"); state.player.hush(); intro = false }
             }
         }
-    } else if (advice) {
+    }
+    Leaving(!intro && advice) {
         Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(enabled = false) {}.padding(16.dp), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
             Column(
                 Modifier.popIn().fillMaxWidth().widthIn(max = 520.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(c.surface)
@@ -202,8 +204,9 @@ fun LessonsScreen(state: AppState) {
             }
         }
     }
-    if (sheet) {
+    run {
         CheatSheet(
+            visible = sheet,
             semis = (0..12).toList(), player = state.player, instrument = state.settings.instrument,
             subtitle = "Every interval from C",
             onClose = { state.player.stop(); sheet = false },

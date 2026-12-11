@@ -1,5 +1,6 @@
 package com.notenoodle.app
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -7,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.notenoodle.app.platform.AppContext
 import com.notenoodle.app.platform.Prefs
+import com.notenoodle.app.platform.ReminderAlarms
 import com.notenoodle.app.platform.applySystemBars
 
 class MainActivity : ComponentActivity() {
@@ -18,7 +20,18 @@ class MainActivity : ComponentActivity() {
         val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val dark = when (Prefs().get("look")) { "dark" -> true; "light" -> false; else -> systemDark }
         applySystemBars(dark)
+        openFrom(intent)
         setContent { App() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openFrom(intent)
+    }
+
+    /** A tapped reminder says which part of the app to open. */
+    private fun openFrom(intent: Intent?) {
+        intent?.getStringExtra(ReminderAlarms.EXTRA_OPEN)?.let { OpenRequest.target = it }
     }
 
     override fun onResume() {

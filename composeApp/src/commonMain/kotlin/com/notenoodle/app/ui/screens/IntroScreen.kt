@@ -51,6 +51,7 @@ import com.notenoodle.app.model.blackAfterIndex
 import com.notenoodle.app.model.octaveName
 import com.notenoodle.app.model.semiLabel
 import com.notenoodle.app.model.semiNote
+import com.notenoodle.app.ui.components.Leaving
 import com.notenoodle.app.ui.components.BlackKey
 import com.notenoodle.app.ui.components.BookIcon
 import com.notenoodle.app.ui.components.Card
@@ -323,7 +324,7 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
                                 }
                                 BlackKey(blackAfterIndex(k)!!, color, text = if (lit) semiLabel(k, labelMode) else null)
                             },
-                            height = keyH, frameRadius = 24.dp, labelSize = 26.dp,
+                            height = keyH, frameRadius = 24.dp,
                         )
                     }
                 }
@@ -340,15 +341,19 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
             Row(Modifier.bounceIn(3), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Reveal(stepIndex > 0, Modifier.weight(1f), horizontal = true) { PillButton("Back", Modifier.fillMaxWidth(), 56.dp) { stepIndex-- } }
                 val last = stepIndex == steps.lastIndex
-                if (!last) {
-                    PrimaryButton(if (step is Step.Interval) "Next" else if (step is Step.Concept && shortScreen) "Try it" else if (steps.getOrNull(stepIndex + 1) is Step.Interval) "Hear the intervals" else "Next", Modifier.weight(2f), 56.dp) { stepIndex++ }
-                } else {
-                    PrimaryButton("Start lesson", Modifier.weight(2f), 56.dp) { startOrHint() }
+                // One button whose label bounces over to the next one ("Next" → "Start lesson").
+                val label = when {
+                    last -> "Start lesson"
+                    step is Step.Interval -> "Next"
+                    step is Step.Concept && shortScreen -> "Try it"
+                    steps.getOrNull(stepIndex + 1) is Step.Interval -> "Hear the intervals"
+                    else -> "Next"
                 }
+                PrimaryButton(label, Modifier.weight(2f), 56.dp) { if (last) startOrHint() else stepIndex++ }
             }
         }
 
-        if (popup) {
+        Leaving(popup) {
             Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(enabled = false) {}.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
                 Column(
                     Modifier.popIn().fillMaxWidth().widthIn(max = 520.dp).clip(RoundedCornerShape(28.dp)).background(c.surface).padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),

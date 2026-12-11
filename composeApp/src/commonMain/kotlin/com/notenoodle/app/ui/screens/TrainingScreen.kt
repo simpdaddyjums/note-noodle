@@ -60,6 +60,7 @@ import com.notenoodle.app.ui.components.ProgressBar
 import com.notenoodle.app.ui.components.RoundIconButton
 import com.notenoodle.app.ui.components.Staff
 import com.notenoodle.app.ui.components.StaffNote
+import com.notenoodle.app.ui.components.Swap
 import com.notenoodle.app.ui.components.Tag
 import com.notenoodle.app.ui.components.WhiteKey
 import com.notenoodle.app.ui.components.bounceIn
@@ -196,7 +197,6 @@ fun TrainingScreen(state: AppState, key: LessonKey) {
                 WhiteKey(
                     color = bg,
                     label = if (opt && names) semiLabel(s, labelMode) else null,
-                    bubble = if (isWrong || !settings.coloredKeys) c.bubbleOff else Brand.White,
                     enabled = opt && !answered,
                     badge = when { isTarget -> Badge.RIGHT; isWrong -> Badge.WRONG; else -> null },
                     description = SCALE_NOTE_NAMES[j] + (if (j == 7) octNum + 1 else octNum) + (if (opt) "" else ", not in this lesson"),
@@ -234,13 +234,13 @@ fun TrainingScreen(state: AppState, key: LessonKey) {
             badgeTop = keyH * 0.63f, // below the black keys so the verdict badge is never covered
         )
 
-        if (!answered) {
+        Swap(answered) { isAnswered -> if (!isAnswered) {
             Text(
                 if (mode.reverse) "Listen, then tap the colored key that played before C." else "Listen, then tap the colored key you heard second.",
                 style = Type.body(14, 20), color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
         } else {
-            val pi = picked!!
+            val pi = picked ?: return@Swap   // the old card can still be fading out as the next question starts
             val ti = question.semis
             fun noteWord(s: Int) = if (s == 12) "the high C" else semiNote(s)
             fun pair(i: Int) = if (mode.reverse) "${noteWord(i)} down to C" else "C up to ${noteWord(i)}"
@@ -248,7 +248,7 @@ fun TrainingScreen(state: AppState, key: LessonKey) {
             else "You picked ${noteWord(pi)}. It was ${noteWord(ti)}: ${pair(ti)} is ${INTERVAL_PHRASE[question.semis]}."
             // The pick is only written to the saved session when the player moves on, so the
             // feedback card stays up until they tap Continue (or See results on the last one).
-            val updated = session.copy(picks = session.picks + picked!!)
+            val updated = session.copy(picks = session.picks + pi)
             Card(Modifier.bounceIn(0, distance = 20.dp), padding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), gap = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Tag(if (correct) "Correct" else "Not quite", if (correct) Brand.Mint else Brand.Coral)
@@ -260,10 +260,11 @@ fun TrainingScreen(state: AppState, key: LessonKey) {
                     PrimaryButton("Continue", Modifier.fillMaxWidth()) { state.updateProgress { it.withSession(updated) } }
                 }
             }
-        }
+        } }
     }
-    if (sheet) {
+    run {
         CheatSheet(
+            visible = sheet,
             semis = lesson.semis, player = player, instrument = instC, reverse = mode.reverse,
             subtitle = "The intervals in this lesson",
             onClose = { player.stop(); sheet = false },

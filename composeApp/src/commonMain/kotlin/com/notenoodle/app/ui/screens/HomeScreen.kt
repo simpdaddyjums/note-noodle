@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +58,7 @@ import com.notenoodle.app.model.Instrument
 import com.notenoodle.app.model.MIDDLE_C
 import com.notenoodle.app.model.SEMIS
 import com.notenoodle.app.ui.components.HOLD_MS
+import com.notenoodle.app.ui.components.StreakFlame
 import com.notenoodle.app.ui.components.LocalSparkles
 import com.notenoodle.app.ui.components.LocalTapSound
 import com.notenoodle.app.ui.components.NoodleWaves
@@ -140,7 +142,14 @@ fun HomeScreen(state: AppState) {
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gapCards, Alignment.CenterVertically)) {
                     val cardText = if (cardH < 76.dp) 20 else 24
-                    Box(Modifier.enter(3)) { NavCard("Interval training", Brand.Coral, cardH, cardText, { state.push(Screen.Lessons) }) { HeadphonesIcon() } }
+                    // hops until it has been tapped once (Settings → Show tutorials again brings it back)
+                    var lessonsTapped by remember { mutableStateOf(state.hasSeen(LESSONS_KEY)) }
+                    Box(Modifier.enter(3).beckon(!lessonsTapped)) {
+                        NavCard("Interval training", Brand.Coral, cardH, cardText, {
+                            if (!lessonsTapped) { state.markSeen(LESSONS_KEY); lessonsTapped = true }
+                            state.push(Screen.Lessons)
+                        }) { HeadphonesIcon() }
+                    }
                     Box(Modifier.enter(4)) { NavCard("Auto mode", Brand.Sunshine, cardH, cardText, { state.push(Screen.Auto) }) { AutoIcon() } }
                     Box(Modifier.enter(5)) { NavCard("Melodies", Brand.Mint, cardH, cardText, { state.push(Screen.Melodies) }) { NotesIcon() } }
                     Box(Modifier.enter(6)) { NavCard("Piano", Brand.Sky, cardH, cardText, { state.push(Screen.Piano) }) { PianoIcon() } }
@@ -177,7 +186,14 @@ fun HomeScreen(state: AppState) {
                 Text("Hear an interval, then find it on the piano.", style = Type.body(), color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.enter(2))
             }
             Column(verticalArrangement = Arrangement.spacedBy(gapCards)) {
-                Box(Modifier.enter(3)) { NavCard("Interval training", Brand.Coral, cardH, cardText, { state.push(Screen.Lessons) }) { HeadphonesIcon() } }
+                // hops until it has been tapped once (Settings → Show tutorials again brings it back)
+                var lessonsTapped by remember { mutableStateOf(state.hasSeen(LESSONS_KEY)) }
+                Box(Modifier.enter(3).beckon(!lessonsTapped)) {
+                    NavCard("Interval training", Brand.Coral, cardH, cardText, {
+                        if (!lessonsTapped) { state.markSeen(LESSONS_KEY); lessonsTapped = true }
+                        state.push(Screen.Lessons)
+                    }) { HeadphonesIcon() }
+                }
                 Box(Modifier.enter(4)) { NavCard("Auto mode", Brand.Sunshine, cardH, cardText, { state.push(Screen.Auto) }) { AutoIcon() } }
                 Box(Modifier.enter(5)) { NavCard("Melodies", Brand.Mint, cardH, cardText, { state.push(Screen.Melodies) }) { NotesIcon() } }
                 Box(Modifier.enter(6)) { NavCard("Piano", Brand.Sky, cardH, cardText, { state.push(Screen.Piano) }) { PianoIcon() } }
@@ -192,20 +208,28 @@ fun HomeScreen(state: AppState) {
 @Composable
 private fun BrandRow(state: AppState, logo: Float, buttons: Modifier) {
     val c = colors
-    Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TwistLogo(logo, 40.dp)
-        Text("Note Noodle", style = Type.heading(20, 28), color = c.head, modifier = Modifier.graphicsLayer { alpha = ((logo - 0.5f) * 2f).coerceIn(0f, 1f) })
+        Text("Note Noodle", style = Type.heading(20, 28), color = c.head, maxLines = 1, softWrap = false, modifier = Modifier.graphicsLayer { alpha = ((logo - 0.5f) * 2f).coerceIn(0f, 1f) })
         Box(Modifier.weight(1f))
-        Row(buttons, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // "Why intervals matter" lives behind this small question mark
+        Row(buttons, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // the day streak: a flame the size of the "?" button, shown once there has been any practice
+            val best = state.longestStreak()
+            if (best > 0) StreakFlame(state.streak(), best, state.practisedToday())
+            // "Why intervals matter" lives behind this small question mark. It hops until it has been tapped once,
+            // across restarts; Settings → Show tutorials again brings the hop back.
+            var helpTapped by remember { mutableStateOf(state.hasSeen(HELP_KEY)) }
             Box(
-                Modifier.size(36.dp).juicy(c.grape, squish = 0.9f).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface)
-                    .clickable(onClickLabel = "Open") { state.push(Screen.About) }
+                Modifier.beckon(!helpTapped).size(36.dp).juicy(c.grape, squish = 0.9f).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface)
+                    .clickable(onClickLabel = "Open") {
+                        if (!helpTapped) { state.markSeen(HELP_KEY); helpTapped = true }
+                        state.push(Screen.About)
+                    }
                     .semantics { contentDescription = "Why intervals matter" },
                 contentAlignment = Alignment.Center,
             ) { Text("?", style = Type.heading(18, 22), color = c.head) }
             PillButton("About me", height = 36.dp, background = c.surface, textStyle = Type.label(13, 18),
-                leading = { HeartGlyph(Brand.Coral) }, horizontalPadding = 12.dp) { state.push(Screen.AboutMe) }
+                leading = { HeartGlyph(Brand.Coral) }, horizontalPadding = 10.dp) { state.push(Screen.AboutMe) }
         }
     }
 }
@@ -258,6 +282,36 @@ private fun HeroCard(sounding: Set<Int>, heroH: androidx.compose.ui.unit.Dp, onN
         }
     }
 }
+
+/**
+ * A little hop every few seconds, like the card wants a tap: the place to start. It lifts and grows
+ * a touch, then lands with a soft bounce. The first hop waits for the home screen's entrance.
+ */
+@Composable
+private fun Modifier.beckon(on: Boolean = true): Modifier {
+    val hop = remember { Animatable(0f) }
+    LaunchedEffect(on) {
+        if (!on) { hop.animateTo(0f, tween(150)); return@LaunchedEffect }
+        kotlinx.coroutines.delay(BECKON_FIRST_MS)
+        while (true) {
+            hop.animateTo(1f, tween(150))
+            hop.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = 500f))
+            kotlinx.coroutines.delay(BECKON_EVERY_MS)
+        }
+    }
+    return graphicsLayer {
+        translationY = -hop.value * 6.dp.toPx()
+        val s = 1f + 0.025f * hop.value
+        scaleX = s; scaleY = s
+    }
+}
+
+/** Seen flag for the "?" button; listed in TUTORIAL_KEYS so a tutorial reset brings the hop back. */
+private const val HELP_KEY = "helpButton"
+/** Seen flag for the "Interval training" card, also in TUTORIAL_KEYS. */
+private const val LESSONS_KEY = "lessonsButton"
+private const val BECKON_FIRST_MS = 2500L
+private const val BECKON_EVERY_MS = 3500L
 
 @Composable
 private fun NavCard(title: String, background: Color, height: androidx.compose.ui.unit.Dp, textSize: Int, onClick: () -> Unit, icon: @Composable () -> Unit) {
@@ -322,29 +376,46 @@ private fun PianoIcon() {
     }
 }
 
-/** Two beamed grape notes on the mint card, the same centre and reach as the Settings cog. */
+/** A round grape bubble with a sunshine note in it, like the Auto mode button. */
 @Composable
 private fun NotesIcon() {
     Canvas(Modifier.fillMaxSize().rotate(-10f)) {
         val s = size.width / 120f
-        val col = Brand.Grape
-        drawOval(col, Offset(22 * s, 80 * s), Size(34 * s, 26 * s))
-        drawOval(col, Offset(66 * s, 70 * s), Size(34 * s, 26 * s))
-        drawRoundRect(col, Offset(47 * s, 34 * s), Size(9 * s, 60 * s), CornerRadius(4 * s))
-        drawRoundRect(col, Offset(91 * s, 24 * s), Size(9 * s, 60 * s), CornerRadius(4 * s))
-        val beam = Path().apply { moveTo(47 * s, 30 * s); lineTo(100 * s, 18 * s); lineTo(100 * s, 36 * s); lineTo(47 * s, 48 * s); close() }
-        drawPath(beam, col)
-        drawPath(beam, col, style = Stroke(5 * s, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        // same centre and reach as the Auto mode button and the Settings cog
+        val cx = 60 * s; val cy = 64 * s
+        drawCircle(Brand.Grape, 44 * s, Offset(cx, cy))
+        // a shine on the bubble's upper left, so it reads round and glossy: a soft arc and a bright dot
+        val gloss = 34 * s
+        drawArc(
+            Brand.White.copy(alpha = 0.35f), startAngle = 195f, sweepAngle = 55f, useCenter = false,
+            topLeft = Offset(cx - gloss, cy - gloss), size = Size(2 * gloss, 2 * gloss), style = Stroke(7 * s, cap = StrokeCap.Round),
+        )
+        drawCircle(Brand.White, 4 * s, Offset(cx - 14 * s, cy - 33 * s))
+        // stem and flag as one outline, filled and rounded, so the note reads as one smooth piece
+        val note = Path().apply {
+            // the flag is deep at the top of the stem and tapers down to its curled tip
+            // the stem sits just inside the head's right edge, so none of it shows past the head
+            moveTo(65 * s, 80 * s); lineTo(65 * s, 35 * s)
+            cubicTo(81 * s, 37 * s, 92 * s, 49 * s, 85 * s, 68 * s)
+            cubicTo(81 * s, 61 * s, 75 * s, 60 * s, 65 * s, 60 * s)
+            close()
+        }
+        drawPath(note, Brand.Sunshine)
+        drawPath(note, Brand.Sunshine, style = Stroke(9 * s, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        // the head, tilted like a printed one, wrapping the foot of the stem
+        rotate(-22f, pivot = Offset(56 * s, 80 * s)) { drawOval(Brand.Sunshine, Offset(42 * s, 69 * s), Size(28 * s, 22 * s)) }
     }
 }
 
-/** A round teal bubble with a sunshine play triangle, cut to match the card behind it. */
+/** A round teal bubble with a sunshine play triangle; a big lilac bubble tucked behind it, a small grape one off to the side. */
 @Composable
 private fun AutoIcon() {
     Canvas(Modifier.fillMaxSize().rotate(-10f)) {
         val s = size.width / 120f
         // same centre and reach as the Settings cog, so the card trims both the same way
         val cx = 60 * s; val cy = 64 * s
+        drawCircle(Brand.Lilac, 20 * s, Offset(cx - 40 * s, cy - 24 * s))
+        drawCircle(Brand.Grape, 7 * s, Offset(cx - 68 * s, cy + 6 * s))
         drawCircle(Brand.Teal, 44 * s, Offset(cx, cy))
         val p = Path().apply { moveTo(cx - 10 * s, cy - 16 * s); lineTo(cx + 17 * s, cy); lineTo(cx - 10 * s, cy + 16 * s); close() }
         drawPath(p, Brand.Sunshine)

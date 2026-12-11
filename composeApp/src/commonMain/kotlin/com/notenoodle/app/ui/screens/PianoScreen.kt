@@ -137,7 +137,6 @@ private fun PianoScreenBody(state: AppState) {
             WhiteKey(
                 color = if (settings.coloredKeys) (if (isPressed) c.tint(pc) else solidFor(pc)) else (if (isPressed) c.keyOff else c.whiteKey),
                 label = labelOf(m),
-                bubble = if (settings.coloredKeys) Brand.White else c.bubbleOff,
                 description = noteName(m),
                 onPress = { play(m) },
                 onRelease = { release(m) },

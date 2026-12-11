@@ -37,3 +37,16 @@ expect object SessionControls {
     fun show(title: String, detail: String, paused: Boolean, onPauseToggle: () -> Unit, onEnd: () -> Unit)
     fun hide()
 }
+
+/**
+ * Daily practice reminders as phone notifications, set from the saved [com.notenoodle.app.model.Reminders].
+ * A no-op where unsupported.
+ */
+expect object ReminderAlarms {
+    /** Sets, moves or clears the next lesson and Auto mode reminders to match what is saved. */
+    fun reschedule()
+    /** False when the phone is blocking this app's notifications, so reminders cannot show. */
+    fun notificationsAllowed(): Boolean
+    /** Asks the phone to allow notifications (Android 13 and later ask the person once). */
+    fun askForNotifications()
+}

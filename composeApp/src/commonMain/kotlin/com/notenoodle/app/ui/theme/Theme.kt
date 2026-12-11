@@ -87,7 +87,6 @@ data class AppColors(
     val switchOff: Color,
     val scrim: Color,
     val dot: Color,
-    val bubbleOff: Color,
 ) {
     fun tint(pitchClass: Int): Color = (if (isDark) DARK_TINT else TINT)[pitchClass] ?: whiteKey
 }
@@ -98,7 +97,7 @@ val LightColors = AppColors(
     muted = Color(0xFF6A6390), track = Color(0xFFF3F0FF), line = Color(0xFFB9B3D6), keyOff = Color(0xFFE4E0F3),
     whiteKey = Color(0xFFFFFFFF), blackKey = BLACK_KEY_PURPLE, blackPressed = Color(0xFF7A6FD6),
     grape = Color(0xFF5B4BDB), focus = Color(0xFF5B4BDB), switchOff = Color(0xFFB9B3D6),
-    scrim = Color(0x731E1A3A), dot = Color(0xFFD4CEF0), bubbleOff = Color(0xFFE4E0F3),
+    scrim = Color(0x731E1A3A), dot = Color(0xFFD4CEF0),
 )
 
 val DarkColors = AppColors(
@@ -107,7 +106,7 @@ val DarkColors = AppColors(
     muted = Color(0xFFA9ADC6), track = Color(0xFF313650), line = Color(0xFF4F5677), keyOff = Color(0xFF3A3F58),
     whiteKey = Color(0xFFE9EAF4), blackKey = BLACK_KEY_PURPLE, blackPressed = Color(0xFF7A6FD6),
     grape = Color(0xFF6C5CF0), focus = Color(0xFFA59BFF), switchOff = Color(0xFF4F5677),
-    scrim = Color(0x99080910), dot = Color(0xFF4F5677), bubbleOff = Color(0xFFE4E0F3),
+    scrim = Color(0x99080910), dot = Color(0xFF4F5677),
 )
 
 val LocalColors = staticCompositionLocalOf { LightColors }
