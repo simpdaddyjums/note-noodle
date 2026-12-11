@@ -83,26 +83,28 @@ combinations ("E-flat blues"). The answer style picked in the app decides which 
 
 | What | Source | Licence |
 |---|---|---|
-| Voice model | Piper `en_US-ljspeech-medium` — https://huggingface.co/rhasspy/piper-voices (en/en_US/ljspeech/medium) | Voice files published under MIT |
-| Recordings it was trained on | LJ Speech, Linda Johnson reading for LibriVox — https://keithito.com/LJ-Speech-Dataset/ | Public domain |
-| Engine that made the clips | Piper (`piper-tts` 1.9.0 on PyPI) — https://github.com/OHF-Voice/piper1-gpl | GPL-3.0; it only runs on the Mac to make the clips and is not part of the app |
+| Voice model | Kokoro-82M, voice `af_heart` — https://huggingface.co/hexgrad/Kokoro-82M | Apache 2.0 |
+| Engine that made the clips | `kokoro` and `misaki` on PyPI — https://github.com/hexgrad/kokoro | Apache 2.0; it only runs on the Mac to make the clips and is not part of the app |
 
-No attribution is required; this note is the record of where the voice came from. It is a
-synthetic voice, not a person recorded for this app. It was picked over nicer-sounding models
-because its training recordings are public domain, which matters for an app that will be sold.
+The clips are credited in Settings → About. It is a synthetic voice, not a person recorded for this
+app. It replaced an older Piper voice (LJ Speech) in December 2026 because single letters such as
+"C" and "E" sounded robotic and "E" was easy to mishear as "B". Free recordings of real people were
+looked at too (Wiktionary/Lingua Libre words, LibriVox readings), but none covers every word in one
+voice.
 
-Rebuild the clips (Python 3.9+; the model is a 63.5 MB download):
+Rebuild the clips (Python 3.10 to 3.12; the model, about 315 MB, downloads on the first run):
 
 ```bash
-python3 -m venv venv && venv/bin/pip install piper-tts
-venv/bin/python -m piper.download_voices en_US-ljspeech-medium --data-dir model
-venv/bin/python tools/build_voice.py model/en_US-ljspeech-medium.onnx samples/voice
+python3.12 -m venv venv && venv/bin/pip install kokoro soundfile "misaki[en]"
+venv/bin/python -m spacy download en_core_web_sm
+venv/bin/python tools/build_voice.py samples/voice
 ```
 
-`tools/build_voice.py` slows the voice down (length scale 1.3), trims the silence, levels every clip
-to the same peak, and encodes AAC with `afconvert`. Three words are respelled so they come out
-right: a bare "A" (otherwise read as the article), "Phrygian" and "Locrian". The clips have not
-been checked by ear by anyone but you; if one sounds wrong, change its text in the script and rerun.
+`tools/build_voice.py` slows the voice a little (speed 0.92), trims the silence, levels every clip
+to the same peak, and encodes AAC with `afconvert`. A bare "A" is pinned to the letter's sound
+(otherwise it is read as the article). Kokoro voices "Do" as "doo", so the solfège is written
+by sound ("doe", "ray", "Mi"...). If a clip sounds wrong, change its text in the script and rerun
+just that clip: `venv/bin/python tools/build_voice.py samples/voice note_e`.
 
 If `samples/voice/` is empty the app falls back to the phone's own text-to-speech.
 

@@ -28,3 +28,8 @@ actual fun localDay(): Long {
     val seconds = platform.Foundation.NSDate().timeIntervalSince1970 + platform.Foundation.NSTimeZone.localTimeZone.secondsFromGMT
     return kotlin.math.floor(seconds / 86_400.0).toLong()
 }
+
+actual object SessionControls {
+    actual fun show(title: String, detail: String, paused: Boolean, onPauseToggle: () -> Unit, onEnd: () -> Unit) {}
+    actual fun hide() {}
+}

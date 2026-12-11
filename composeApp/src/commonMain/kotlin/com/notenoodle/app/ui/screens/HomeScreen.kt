@@ -56,10 +56,10 @@ import com.notenoodle.app.audio.steps
 import com.notenoodle.app.model.Instrument
 import com.notenoodle.app.model.MIDDLE_C
 import com.notenoodle.app.model.SEMIS
-import com.notenoodle.app.ui.components.FloatingBubbles
 import com.notenoodle.app.ui.components.HOLD_MS
 import com.notenoodle.app.ui.components.LocalSparkles
 import com.notenoodle.app.ui.components.LocalTapSound
+import com.notenoodle.app.ui.components.NoodleWaves
 import com.notenoodle.app.ui.components.PillButton
 import com.notenoodle.app.ui.components.SparkleState
 import com.notenoodle.app.ui.components.TwistLogo
@@ -141,8 +141,8 @@ fun HomeScreen(state: AppState) {
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gapCards, Alignment.CenterVertically)) {
                     val cardText = if (cardH < 76.dp) 20 else 24
                     Box(Modifier.enter(3)) { NavCard("Interval training", Brand.Coral, cardH, cardText, { state.push(Screen.Lessons) }) { HeadphonesIcon() } }
-                    Box(Modifier.enter(4)) { NavCard("Melodies", Brand.Sunshine, cardH, cardText, { state.push(Screen.Melodies) }) { NotesIcon() } }
-                    Box(Modifier.enter(5)) { NavCard("Auto mode", Brand.Mint, cardH, cardText, { state.push(Screen.Auto) }) { AutoIcon() } }
+                    Box(Modifier.enter(4)) { NavCard("Auto mode", Brand.Sunshine, cardH, cardText, { state.push(Screen.Auto) }) { AutoIcon() } }
+                    Box(Modifier.enter(5)) { NavCard("Melodies", Brand.Mint, cardH, cardText, { state.push(Screen.Melodies) }) { NotesIcon() } }
                     Box(Modifier.enter(6)) { NavCard("Piano", Brand.Sky, cardH, cardText, { state.push(Screen.Piano) }) { PianoIcon() } }
                     Box(Modifier.enter(7)) { NavCard("Settings", Brand.Lilac, cardH, cardText, { state.push(Screen.Settings) }) { GearIcon() } }
                 }
@@ -178,8 +178,8 @@ fun HomeScreen(state: AppState) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(gapCards)) {
                 Box(Modifier.enter(3)) { NavCard("Interval training", Brand.Coral, cardH, cardText, { state.push(Screen.Lessons) }) { HeadphonesIcon() } }
-                Box(Modifier.enter(4)) { NavCard("Melodies", Brand.Sunshine, cardH, cardText, { state.push(Screen.Melodies) }) { NotesIcon() } }
-                Box(Modifier.enter(5)) { NavCard("Auto mode", Brand.Mint, cardH, cardText, { state.push(Screen.Auto) }) { AutoIcon() } }
+                Box(Modifier.enter(4)) { NavCard("Auto mode", Brand.Sunshine, cardH, cardText, { state.push(Screen.Auto) }) { AutoIcon() } }
+                Box(Modifier.enter(5)) { NavCard("Melodies", Brand.Mint, cardH, cardText, { state.push(Screen.Melodies) }) { NotesIcon() } }
                 Box(Modifier.enter(6)) { NavCard("Piano", Brand.Sky, cardH, cardText, { state.push(Screen.Piano) }) { PianoIcon() } }
                 Box(Modifier.enter(7)) { NavCard("Settings", Brand.Lilac, cardH, cardText, { state.push(Screen.Settings) }) { GearIcon() } }
             }
@@ -210,6 +210,9 @@ private fun BrandRow(state: AppState, logo: Float, buttons: Modifier) {
     }
 }
 
+/** The hero keyboard's eight bars, C to C. */
+private val HERO_BARS = listOf(Brand.Coral, Brand.Sunshine, Brand.Mint, Brand.Sky, Brand.Lilac, Brand.Orange, Brand.Pink, Brand.Coral)
+
 /** Which of the hero's eight bars (C D E F G A B C) a note lights: by scale degree, high Cs on the last bar. */
 private fun heroBar(midi: Int): Int? {
     val pc = midi.mod(12)
@@ -224,12 +227,17 @@ private fun HeroCard(sounding: Set<Int>, heroH: androidx.compose.ui.unit.Dp, onN
     val lit = remember(sounding) { sounding.mapNotNull { heroBar(it) }.toSet() }
     val k = heroH / 220.dp                      // laid out at 220dp tall; scale everything inside
     Box(Modifier.fillMaxWidth().height(heroH).clip(RoundedCornerShape(32.dp * k.coerceAtLeast(0.7f))).background(c.surface)) {
-        FloatingBubbles(sounding, Modifier.fillMaxWidth().height(heroH), scaleY = k, onNote = onNote)
+        // the two noodles ride above the keyboard, in the strip the keyboard leaves free
+        NoodleWaves(
+            sounding, { midi -> HERO_BARS[heroBar(midi) ?: 0] },
+            Modifier.fillMaxWidth().height(100.dp * k).padding(start = 24.dp * k, end = 24.dp * k, top = 8.dp * k, bottom = 4.dp * k),
+            thickness = 15.dp * k,
+        )
         Box(
             Modifier.align(Alignment.BottomCenter).padding(start = 24.dp * k, end = 24.dp * k, bottom = 24.dp * k).fillMaxWidth().height(96.dp * k)
                 .clip(RoundedCornerShape(22.dp * k)).background(c.grape).padding(10.dp * k),
         ) {
-            val bars = listOf(Brand.Coral, Brand.Sunshine, Brand.Mint, Brand.Sky, Brand.Lilac, Brand.Orange, Brand.Pink, Brand.Coral)
+            val bars = HERO_BARS
             Row(Modifier.fillMaxSize().glideBars(bars.size, sparkles, onBar = { i -> onNote(MIDDLE_C + SEMIS[i]) }, onHold = onHold), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 bars.forEachIndexed { i, col ->
                     val shape = RoundedCornerShape(
@@ -314,7 +322,7 @@ private fun PianoIcon() {
     }
 }
 
-/** Two beamed notes in sunshine yellow, the same centre and reach as the Settings cog. */
+/** Two beamed grape notes on the mint card, the same centre and reach as the Settings cog. */
 @Composable
 private fun NotesIcon() {
     Canvas(Modifier.fillMaxSize().rotate(-10f)) {
@@ -330,14 +338,14 @@ private fun NotesIcon() {
     }
 }
 
-/** A round raspberry bubble with a sunshine play triangle. */
+/** A round teal bubble with a sunshine play triangle, cut to match the card behind it. */
 @Composable
 private fun AutoIcon() {
     Canvas(Modifier.fillMaxSize().rotate(-10f)) {
         val s = size.width / 120f
         // same centre and reach as the Settings cog, so the card trims both the same way
         val cx = 60 * s; val cy = 64 * s
-        drawCircle(Brand.Raspberry, 44 * s, Offset(cx, cy))
+        drawCircle(Brand.Teal, 44 * s, Offset(cx, cy))
         val p = Path().apply { moveTo(cx - 10 * s, cy - 16 * s); lineTo(cx + 17 * s, cy); lineTo(cx - 10 * s, cy + 16 * s); close() }
         drawPath(p, Brand.Sunshine)
         drawPath(p, Brand.Sunshine, style = Stroke(14 * s, join = androidx.compose.ui.graphics.StrokeJoin.Round))

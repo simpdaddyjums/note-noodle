@@ -102,16 +102,19 @@ composeApp/
     audio/                 AudioEngine (expect), Player (first / second / together sequencing),
                            Voice (expect: the spoken answers in Auto mode),
                            Licks.kt (the 60 opening/hold tunes), TapMusic.kt (which lick plays next)
-    platform/              Prefs, requestOrientation, openUrl, applySystemBars, keepScreenOn (expect)
+    platform/              Prefs, requestOrientation, openUrl, applySystemBars, keepScreenOn,
+                           SessionControls (expect: Auto mode's notification-shade controls)
     ui/theme/              palette, light/dark colors, Poppins and Baloo 2 type scale
     ui/components/         Keyboard, Controls (pills, switches, segmented control), CheatSheet,
-                           Brand, Bubbles, Sparkles, Motion
+                           Brand, Bubbles, Noodles (the Home oscilloscope), Sparkles, Motion,
+                           Reveal (show/hide bounce), Staff + StaffGlyphs (notes on a music staff)
     ui/screens/            Home, Lessons, Intro, Training, Complete, Piano, Settings, About, AboutMe,
                            AutoScreens (menu, about, session, self-score),
                            MelodyScreens (levels list, tune screen with the try-it piano)
   src/androidMain/         MainActivity, SoundPool/AudioTrack AudioEngine, SharedPreferences, orientation
   src/iosMain/             AVAudioPlayer AudioEngine + NSUserDefaults (written, not yet compiled)
-  src/commonMain/composeResources/font/   Poppins and Baloo 2 (OFL)
+  src/commonMain/composeResources/font/   Poppins and Baloo 2 (OFL); the staff's clef, sharp and flat
+                                          outlines in StaffGlyphs.kt come from Bravura (OFL)
 samples/<piano|flute|guitar>/<midi>.m4a   per-note samples, bundled as Android assets
 samples/voice/<clip>.m4a                  Auto mode's spoken answers (tools/build_voice.py)
 tools/build_hq_samples.py builds them from the raw recordings; tools/fetch_samples.sh fetches a GM fallback

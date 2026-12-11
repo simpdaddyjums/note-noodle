@@ -27,3 +27,13 @@ expect fun keepScreenOn(on: Boolean)
 
 /** Days since 1 Jan 1970 in the phone's own time zone: today's date, for dating saved sessions. */
 expect fun localDay(): Long
+
+/**
+ * Auto mode's controls in the notification shade and on the lock screen, the way a music app shows
+ * them, so a session can be paused or ended without opening the app. A no-op where unsupported.
+ */
+expect object SessionControls {
+    /** Shows the controls, or updates them; the callbacks run on the main thread. */
+    fun show(title: String, detail: String, paused: Boolean, onPauseToggle: () -> Unit, onEnd: () -> Unit)
+    fun hide()
+}

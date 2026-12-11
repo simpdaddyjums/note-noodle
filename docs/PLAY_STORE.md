@@ -75,8 +75,9 @@ To test a release build on a device without the upload key:
 ## Credits that must stay in the app
 
 Settings → About lists the sound credits. The Salamander piano samples are CC BY 3.0 and need
-that credit; the rest (VSCO flute, FreePats guitar, the LJ Speech voice, the tunes) are public
-domain or CC0, and Poppins and Baloo 2 are under the SIL Open Font License (`docs/POPPINS-OFL.txt`, `docs/BALOO2-OFL.txt`).
+that credit; the Auto mode voice is made with Kokoro (Apache 2.0); the rest (VSCO flute, FreePats
+guitar, the tunes) are public domain or CC0, and Poppins, Baloo 2 and the Bravura music symbols are under the SIL Open Font License (`docs/POPPINS-OFL.txt`,
+`docs/BALOO2-OFL.txt`, `docs/BRAVURA-OFL.txt`).
 See `docs/SAMPLES.md`.
 
 ## Putting the website on Cloudflare Pages

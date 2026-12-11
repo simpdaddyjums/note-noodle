@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -59,9 +58,12 @@ import com.notenoodle.app.ui.components.PlayIcon
 import com.notenoodle.app.ui.components.PrimaryButton
 import com.notenoodle.app.ui.components.ProgressBar
 import com.notenoodle.app.ui.components.RoundIconButton
+import com.notenoodle.app.ui.components.Staff
+import com.notenoodle.app.ui.components.StaffNote
 import com.notenoodle.app.ui.components.Tag
 import com.notenoodle.app.ui.components.WhiteKey
 import com.notenoodle.app.ui.components.bounceIn
+import com.notenoodle.app.ui.components.dim
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
@@ -151,26 +153,34 @@ fun TrainingScreen(state: AppState, key: LessonKey) {
         val unknown = if (answered) NoteDisc(if (names) semiLabel(question.semis, labelMode) else "", semiNote(question.semis), solidFor(question.semis), onSolid(question.semis), dashed = false)
         else NoteDisc("?", "unknown", c.track, c.ink, dashed = true)
         val phase = player.phase
-        key(qIndex) { Row(
+        key(qIndex) { Column(
             Modifier.bounceIn(2).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(c.surface).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val left = if (mode.reverse) unknown else known
-            val right = if (mode.reverse) known else unknown
-            PairCircles(
-                leftFill = left.bg, rightFill = right.bg,
-                lens = if (phase == PlayPhase.TOGETHER || answered) c.grape else c.line,
-                leftText = left.text, rightText = right.text, leftFg = left.fg, rightFg = right.fg,
-                ring1 = phase == PlayPhase.FIRST || phase == PlayPhase.TOGETHER,
-                ring2 = phase == PlayPhase.SECOND || phase == PlayPhase.TOGETHER,
-                leftDashed = left.dashed, rightDashed = right.dashed,
-                modifier = Modifier.semantics { contentDescription = "First note ${left.name}, second note ${right.name}" },
-            )
-            Box(Modifier.weight(1f))
-            // greyed out and inert while the notes are already going (the auto-plays), so playbacks never overlap
-            val busy = player.playing
-            Box(Modifier.alpha(if (busy) 0.45f else 1f)) {
-                RoundIconButton(if (busy) c.track else c.grape, "Play the notes", 64.dp, onClick = { if (!player.playing) play() }, tapSound = !busy) { PlayIcon(if (busy) c.muted else Brand.White, 26.dp) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val left = if (mode.reverse) unknown else known
+                val right = if (mode.reverse) known else unknown
+                PairCircles(
+                    leftFill = left.bg, rightFill = right.bg,
+                    lens = if (phase == PlayPhase.TOGETHER || answered) c.grape else c.line,
+                    leftText = left.text, rightText = right.text, leftFg = left.fg, rightFg = right.fg,
+                    ring1 = phase == PlayPhase.FIRST || phase == PlayPhase.TOGETHER,
+                    ring2 = phase == PlayPhase.SECOND || phase == PlayPhase.TOGETHER,
+                    leftDashed = left.dashed, rightDashed = right.dashed,
+                    modifier = Modifier.semantics { contentDescription = "First note ${left.name}, second note ${right.name}" },
+                )
+                Box(Modifier.weight(1f))
+                // greyed out and inert while the notes are already going (the auto-plays), so playbacks never overlap
+                val busy = player.playing
+                Box(Modifier.dim(!busy, 0.45f)) {
+                    RoundIconButton(if (busy) c.track else c.grape, "Play the notes", 64.dp, onClick = { if (!player.playing) play() }, tapSound = !busy) { PlayIcon(if (busy) c.muted else Brand.White, 26.dp) }
+                }
+            }
+            // The notes as written music: C from the start, the other note once you have answered.
+            if (settings.showStaff) {
+                val base = MIDDLE_C + question.octave
+                val tonic = StaffNote(base, "C", solidFor(0))
+                val other = StaffNote(base + question.semis, semiNote(question.semis), solidFor(question.semis), hidden = !answered)
+                Staff(if (mode.reverse) listOf(other, tonic) else listOf(tonic, other), Modifier.padding(top = 8.dp), height = 84.dp)
             }
         } }
 
@@ -245,9 +255,9 @@ fun TrainingScreen(state: AppState, key: LessonKey) {
                     Text(explain, style = Type.body(14, 20), modifier = Modifier.weight(1f))
                 }
                 if (updated.finished) {
-                    PrimaryButton("See results") { finish(updated) }
+                    PrimaryButton("See results", Modifier.fillMaxWidth()) { finish(updated) }
                 } else {
-                    PrimaryButton("Continue") { state.updateProgress { it.withSession(updated) } }
+                    PrimaryButton("Continue", Modifier.fillMaxWidth()) { state.updateProgress { it.withSession(updated) } }
                 }
             }
         }

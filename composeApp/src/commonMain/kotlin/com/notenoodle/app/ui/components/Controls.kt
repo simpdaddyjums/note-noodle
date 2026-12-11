@@ -1,6 +1,9 @@
 package com.notenoodle.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -259,7 +262,7 @@ fun PillButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leading != null) leading()
-        Text(text, style = textStyle, color = foreground, textAlign = TextAlign.Center, maxLines = 1)
+        Swap(text, contentAlignment = Alignment.Center) { t -> Text(t, style = textStyle, color = foreground, textAlign = TextAlign.Center, maxLines = 1) }
     }
 }
 
@@ -267,15 +270,18 @@ fun PillButton(
 @Composable
 fun PillSwitch(checked: Boolean, onToggle: () -> Unit, label: String) {
     val c = colors
+    // The knob springs across with a little overshoot, and the track's colour washes over.
+    val at by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "knob")
+    val track by animateColorAsState(if (checked) c.grape else c.switchOff, tween(180), label = "track")
     Box(
         modifier = Modifier.width(56.dp).height(32.dp).juicy(c.grape, squish = 0.9f).clip(Pill)
-            .background(if (checked) c.grape else c.switchOff)
+            .background(track)
             .clickable(role = Role.Switch, onClick = onToggle)
             .semantics { contentDescription = label }
             .padding(4.dp),
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.size(24.dp).clip(CircleShape).background(Brand.White))
+        Box(Modifier.graphicsLayer { translationX = at * 24.dp.toPx() }.size(24.dp).clip(CircleShape).background(Brand.White))
     }
 }
 
@@ -300,10 +306,11 @@ fun <T> Segmented(
     ) {
         options.forEach { o ->
             val on = o == selected
+            val fillColor by animateColorAsState(if (on) c.grape else c.grape.copy(alpha = 0f), tween(180), label = "segment")
             Box(
                 modifier = (if (fill) Modifier.weight(1f) else Modifier)
                     .height(height).juicy(c.grape, squish = 0.92f).clip(Pill)
-                    .background(if (on) c.grape else Color.Transparent)
+                    .background(fillColor)
                     .clickable(enabled = enabled, role = Role.RadioButton) { onPick(o) }
                     .padding(horizontal = if (fill) 8.dp else 14.dp),
                 contentAlignment = Alignment.Center,

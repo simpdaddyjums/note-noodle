@@ -34,16 +34,6 @@ data class Bubble(
     val inside: Int? = null, val insideFill: Color = color,
 )
 
-/** The Home hero's cluster. */
-val HERO_BUBBLES: List<Bubble> = listOf(
-    Bubble(Brand.Sunshine, 32f, 62f, 52f, setOf(1, 5)),
-    Bubble(Brand.Sky, 18f, 96f, 38f, setOf(0, 7), inside = 0, insideFill = Brand.Mint),
-    Bubble(Brand.Coral, 9f, 140f, 66f, setOf(3)),
-    Bubble(Brand.Mint, 6f, 170f, 34f, setOf(6)),
-    Bubble(Brand.Sky, 30f, 272f, 46f, setOf(2, 4, 7)),
-    Bubble(Brand.Coral, 18f, 240f, 66f, setOf(0, 3), inside = 4, insideFill = Brand.Grape),
-)
-
 /** Which scale-degree bar (0..7) a sounding note maps to, so bubbles can listen for it. */
 fun degreeOf(midi: Int): Int {
     val pc = midi.mod(12)
@@ -62,7 +52,7 @@ private val DEGREE_OF_PC = intArrayOf(0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6)
 fun FloatingBubbles(
     sounding: Set<Int>,
     modifier: Modifier = Modifier,
-    bubbles: List<Bubble> = HERO_BUBBLES,
+    bubbles: List<Bubble>,
     scaleY: Float = 1f,
     /** How much the bubbles themselves grow; by default the same as [scaleY]. */
     radiusScale: Float = scaleY,

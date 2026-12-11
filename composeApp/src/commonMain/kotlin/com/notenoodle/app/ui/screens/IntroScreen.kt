@@ -45,6 +45,7 @@ import com.notenoodle.app.model.Instrument
 import com.notenoodle.app.model.LESSON_INSTRUMENTS
 import com.notenoodle.app.model.LessonKey
 import com.notenoodle.app.model.Lessons
+import com.notenoodle.app.model.MIDDLE_C
 import com.notenoodle.app.model.SEMIS
 import com.notenoodle.app.model.blackAfterIndex
 import com.notenoodle.app.model.octaveName
@@ -60,7 +61,10 @@ import com.notenoodle.app.ui.components.Pill
 import com.notenoodle.app.ui.components.PillButton
 import com.notenoodle.app.ui.components.PlayIcon
 import com.notenoodle.app.ui.components.PrimaryButton
+import com.notenoodle.app.ui.components.Reveal
 import com.notenoodle.app.ui.components.RoundIconButton
+import com.notenoodle.app.ui.components.Staff
+import com.notenoodle.app.ui.components.StaffNote
 import com.notenoodle.app.ui.components.Tag
 import com.notenoodle.app.ui.components.TogetherIcon
 import com.notenoodle.app.ui.components.WhiteKey
@@ -235,7 +239,7 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
                                 }
                             }
                         }
-                        if (lastPlay.isNotEmpty()) Text("Just played: $lastPlay", style = Type.caption(), color = c.muted)
+                        Reveal(lastPlay.isNotEmpty()) { Text("Just played: $lastPlay", style = Type.caption(), color = c.muted) }
                     }
                     if (step is Step.Concept) TipCard(cp.tip)
                 }
@@ -280,9 +284,18 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
                                 )
                                 Text("Together", style = Type.bold(12, 16), color = if (together) c.grape else c.muted)
                             }
+                            if (state.settings.showStaff) {
+                                // The same two notes as written music; each one swells while it sounds.
+                                val tonic = StaffNote(MIDDLE_C, "C", solidFor(0))
+                                val other = StaffNote(MIDDLE_C + s, semiNote(s), solidFor(s))
+                                Staff(
+                                    if (rev) listOf(other, tonic) else listOf(tonic, other),
+                                    glowing = setOfNotNull(if (p1) (if (rev) other.midi else tonic.midi) else null, if (p2) (if (rev) tonic.midi else other.midi) else null),
+                                )
+                            }
                             Text(info.sound, style = Type.body(if (tight) 14 else 15, if (tight) 20 else 22))
                             Row { Text("Sounds like: ", style = Type.label()); Text(info.like, style = Type.body(14, 20), color = c.muted) }
-                            if (lastPlay.isNotEmpty()) Text("Just played: $lastPlay", style = Type.caption(), color = c.muted)
+                            Reveal(lastPlay.isNotEmpty()) { Text("Just played: $lastPlay", style = Type.caption(), color = c.muted) }
                         }
                         // The lit keys glow brighter in time with the playback: first note, second note, both.
                         val glowing: Set<Int> = when (player.phase) {
@@ -316,7 +329,7 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
                 }
             }
 
-            if (review.isNotEmpty() && !includeReview) {
+            Reveal(review.isNotEmpty() && !includeReview) {
                 PillButton(
                     "Recap the ${review.size} you already know", Modifier.fillMaxWidth(), 48.dp,
                     background = c.surface, textStyle = Type.label(),
@@ -325,7 +338,7 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
             }
             } } }
             Row(Modifier.bounceIn(3), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (stepIndex > 0) PillButton("Back", Modifier.weight(1f), 56.dp) { stepIndex-- }
+                Reveal(stepIndex > 0, Modifier.weight(1f), horizontal = true) { PillButton("Back", Modifier.fillMaxWidth(), 56.dp) { stepIndex-- } }
                 val last = stepIndex == steps.lastIndex
                 if (!last) {
                     PrimaryButton(if (step is Step.Interval) "Next" else if (step is Step.Concept && shortScreen) "Try it" else if (steps.getOrNull(stepIndex + 1) is Step.Interval) "Hear the intervals" else "Next", Modifier.weight(2f), 56.dp) { stepIndex++ }

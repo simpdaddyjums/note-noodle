@@ -36,6 +36,27 @@ private val SPOKEN_DEGREES = listOf("one", "flat two", "two", "flat three", "thr
 /** Solfège spelled the way it sounds, so a speech engine does not read "Do" as "doo". */
 private val SPOKEN_SOLFEGE = listOf("doh", "rah", "ray", "may", "mee", "fah", "fee", "soh", "lay", "lah", "tay", "tee")
 
+/** Which keys Random can pick from. */
+enum class RandomKeys(val id: String, val label: String, val keys: List<Int>) {
+    ALL("all", "All keys", (0..11).toList()),
+    NATURALS("naturals", "Naturals only", listOf(0, 2, 4, 5, 7, 9, 11)),
+    ACCIDENTALS("accidentals", "Sharps and flats only", listOf(1, 3, 6, 8, 10));
+
+    companion object {
+        fun fromId(id: String?): RandomKeys = entries.firstOrNull { it.id == id } ?: ALL
+    }
+}
+
+/** How often a random key changes during a session. */
+enum class KeyChange(val id: String, val label: String, val notes: Int) {
+    EACH_NOTE("each", "Every note", 1),
+    EVERY_FEW("few", "Every 4 notes", 4);
+
+    companion object {
+        fun fromId(id: String?): KeyChange = entries.firstOrNull { it.id == id } ?: EACH_NOTE
+    }
+}
+
 /** Everything picked on the Auto mode menu. */
 data class AutoConfig(
     /** Pitch class of the key note, 0 = C. */
@@ -48,10 +69,30 @@ data class AutoConfig(
     val plays: Int = 2,
     /** Play the key note before each mystery note, the way the lessons play C first. */
     val keyNoteFirst: Boolean = true,
+    /** Pick the key at random from [keyPool] instead of using [key], changing it as often as [keyChange] says. */
+    val randomKey: Boolean = false,
+    val keyPool: RandomKeys = RandomKeys.ALL,
+    val keyChange: KeyChange = KeyChange.EACH_NOTE,
+    /** With a new key every note, the voice names each new key so you can follow without looking. */
+    val announceKey: Boolean = false,
+    /** The key note stays around middle C, but the note to name may play an octave higher or lower. */
+    val randomOctave: Boolean = false,
+    /** Lets Random octave use any octave on the piano instead of one up or down at most. */
+    val wholePiano: Boolean = false,
 ) {
     val infinite: Boolean get() = minutes <= 0
     val root: Int get() = MIDDLE_C + key
     val title: String get() = "${KEY_NAMES[key]} ${scale.label.lowercase()}"
+    /** The menu's name for the session: the key, or "Random" and which keys. */
+    val menuTitle: String get() = if (randomKey) "Random ${scale.label.lowercase()}" else title
+    val randomEachNote: Boolean get() = randomKey && keyChange == KeyChange.EACH_NOTE
+    /** With a new key every note, the key note always plays first: it is the only way to hear the key. */
+    val playsKeyNote: Boolean get() = keyNoteFirst || randomEachNote
+    /** Where this setup's history is kept: by key, or by the random pool. */
+    val historyKey: String get() = if (randomKey) "random-${keyPool.id}" else key.toString()
+
+    /** A random key from the pool for the next stretch of the session, never [after] again if there is a choice. */
+    fun nextRandomKey(after: Int?): Int = keyPool.keys.filter { it != after }.ifEmpty { keyPool.keys }.random()
     val timeLabel: String get() = if (infinite) "Infinite" else "$minutes minutes"
 
     /** One octave of the scale from the key note up to the key note again. */
@@ -103,6 +144,12 @@ data class AutoConfig(
         prefs.put("auto.minutes", minutes.toString())
         prefs.put("auto.plays", plays.toString())
         prefs.put("auto.keyNoteFirst", keyNoteFirst.toString())
+        prefs.put("auto.randomKey", randomKey.toString())
+        prefs.put("auto.keyPool", keyPool.id)
+        prefs.put("auto.keyChange", keyChange.id)
+        prefs.put("auto.announceKey", announceKey.toString())
+        prefs.put("auto.randomOctave", randomOctave.toString())
+        prefs.put("auto.wholePiano", wholePiano.toString())
     }
 
     companion object {
@@ -118,6 +165,12 @@ data class AutoConfig(
                 minutes = prefs.get("auto.minutes")?.toIntOrNull()?.let { if (it <= 0) 0 else it.coerceIn(MIN_MINUTES, MAX_MINUTES) } ?: d.minutes,
                 plays = prefs.get("auto.plays")?.toIntOrNull()?.coerceIn(1, 5) ?: d.plays,
                 keyNoteFirst = prefs.get("auto.keyNoteFirst")?.toBooleanStrictOrNull() ?: d.keyNoteFirst,
+                randomKey = prefs.get("auto.randomKey")?.toBooleanStrictOrNull() ?: d.randomKey,
+                keyPool = RandomKeys.fromId(prefs.get("auto.keyPool")),
+                keyChange = KeyChange.fromId(prefs.get("auto.keyChange")),
+                announceKey = prefs.get("auto.announceKey")?.toBooleanStrictOrNull() ?: d.announceKey,
+                randomOctave = prefs.get("auto.randomOctave")?.toBooleanStrictOrNull() ?: d.randomOctave,
+                wholePiano = prefs.get("auto.wholePiano")?.toBooleanStrictOrNull() ?: d.wholePiano,
             )
         }
     }
@@ -138,16 +191,16 @@ data class AutoEntry(val day: Long, val stars: Int, val notes: Int) {
     }
 }
 
-/** Every scored session, kept separately for each key and scale, oldest first. */
+/** Every scored session, kept separately for each key (or random pool) and scale, oldest first. */
 object AutoHistory {
     private const val KEEP = 365
 
-    private fun prefKey(key: Int, scale: ScaleKind) = "auto.history.$key.${scale.id}"
+    private fun prefKey(key: String, scale: ScaleKind) = "auto.history.$key.${scale.id}"
 
-    fun load(prefs: Prefs, key: Int, scale: ScaleKind): List<AutoEntry> =
+    fun load(prefs: Prefs, key: String, scale: ScaleKind): List<AutoEntry> =
         prefs.get(prefKey(key, scale)).orEmpty().split(';').filter { it.isNotEmpty() }.mapNotNull { AutoEntry.decode(it) }
 
-    fun add(prefs: Prefs, key: Int, scale: ScaleKind, entry: AutoEntry) {
+    fun add(prefs: Prefs, key: String, scale: ScaleKind, entry: AutoEntry) {
         val all = (load(prefs, key, scale) + entry).takeLast(KEEP)
         prefs.put(prefKey(key, scale), all.joinToString(";") { it.encode() })
     }

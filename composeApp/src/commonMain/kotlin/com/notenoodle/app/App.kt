@@ -109,13 +109,13 @@ class AppState(private val prefs: Prefs, engine: AudioEngine, scope: CoroutineSc
     private var autoHistoryVersion by mutableStateOf(0)
 
     /** Scored sessions for one key and scale, oldest first. */
-    fun autoHistory(key: Int, scale: ScaleKind): List<AutoEntry> {
+    fun autoHistory(key: String, scale: ScaleKind): List<AutoEntry> {
         autoHistoryVersion
         return AutoHistory.load(prefs, key, scale)
     }
 
     fun saveAutoSession(stars: Int, notes: Int) {
-        AutoHistory.add(prefs, autoConfig.key, autoConfig.scale, AutoEntry(localDay(), stars, notes))
+        AutoHistory.add(prefs, autoConfig.historyKey, autoConfig.scale, AutoEntry(localDay(), stars, notes))
         autoHistoryVersion++
     }
 

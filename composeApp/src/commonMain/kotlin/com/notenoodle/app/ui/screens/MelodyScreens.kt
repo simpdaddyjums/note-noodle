@@ -34,7 +34,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -64,14 +63,17 @@ import com.notenoodle.app.ui.components.PinnedBack
 import com.notenoodle.app.ui.components.PlayIcon
 import com.notenoodle.app.ui.components.PrimaryButton
 import com.notenoodle.app.ui.components.ProgressBar
+import com.notenoodle.app.ui.components.Reveal
 import com.notenoodle.app.ui.components.RoundIconButton
 import com.notenoodle.app.ui.components.Segmented
+import com.notenoodle.app.ui.components.Swap
 import com.notenoodle.app.ui.components.Tag
 import com.notenoodle.app.ui.components.TogetherIcon
 import com.notenoodle.app.ui.components.TutorialPopup
 import com.notenoodle.app.ui.components.WhiteKey
 import com.notenoodle.app.ui.components.blackPositions
 import com.notenoodle.app.ui.components.bounceIn
+import com.notenoodle.app.ui.components.dim
 import com.notenoodle.app.ui.components.juicy
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type
@@ -209,6 +211,7 @@ private fun LevelRow(state: AppState, level: MelodyLevel) {
 
 private enum class PianoMode(val label: String) { TRY("Try"), ANSWER("Answer") }
 private enum class MelodyPhase { NOTES, KEY, REVEAL, SUMMARY }
+private enum class MelodyButtons { NONE, MISSED, CHECK }
 
 private const val BEAT_MS = 430L
 
@@ -381,7 +384,7 @@ private fun MelodyPlayBody(state: AppState, levelNum: Int, run: Int) {
                             style = Type.caption(), color = c.muted,
                         )
                     }
-                    if (phase == MelodyPhase.NOTES && entered.size < midis.size && verdict == null) {
+                    Reveal(phase == MelodyPhase.NOTES && entered.size < midis.size && verdict == null, horizontal = true) {
                         PillButton("Next note", height = 40.dp, background = c.track, textStyle = Type.label(13, 18), horizontalPadding = 12.dp) { playMelody(entered.size, entered.size + 1) }
                     }
                 }
@@ -413,7 +416,7 @@ private fun MelodyPlayBody(state: AppState, levelNum: Int, run: Int) {
                             // takes the last typed note back, free of charge
                             val canDelete = mode == PianoMode.ANSWER && entered.isNotEmpty() && !checking && verdict == null
                             Box(
-                                Modifier.height(48.dp).alpha(if (canDelete) 1f else 0.4f).then(if (canDelete) Modifier.juicy(c.grape, squish = 0.92f) else Modifier)
+                                Modifier.height(48.dp).dim(canDelete).then(if (canDelete) Modifier.juicy(c.grape, squish = 0.92f) else Modifier)
                                     .clip(Pill).background(Brand.Coral)
                                     .then(if (canDelete) Modifier.clickable(role = Role.Button, onClickLabel = "Delete the last note") { delete() } else Modifier)
                                     .padding(horizontal = 18.dp)
@@ -435,13 +438,21 @@ private fun MelodyPlayBody(state: AppState, levelNum: Int, run: Int) {
                             else -> "Answer: $left more to go. Slipped? Delete takes the last one back, free."
                         }
                         Text(hint, style = Type.body(14, 20), color = if (verdict == false) c.ink else c.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        if (verdict == false) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                PillButton("Redo", Modifier.weight(1f), 52.dp, background = Brand.Sunshine, foreground = Brand.InkOnColor, textStyle = Type.strong(15, 22)) { redo() }
-                                PillButton("Skip", Modifier.weight(1f), 52.dp, background = c.track, textStyle = Type.strong(15, 22)) { skip() }
+                        // Redo and Skip after a miss, or Check once every note is in; each bounces in when it is needed.
+                        val buttons = when {
+                            verdict == false -> MelodyButtons.MISSED
+                            entered.size == midis.size && mode == PianoMode.ANSWER -> MelodyButtons.CHECK
+                            else -> MelodyButtons.NONE
+                        }
+                        Swap(buttons, Modifier.fillMaxWidth()) { b ->
+                            when (b) {
+                                MelodyButtons.MISSED -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    PillButton("Redo", Modifier.weight(1f), 52.dp, background = Brand.Sunshine, foreground = Brand.InkOnColor, textStyle = Type.strong(15, 22)) { redo() }
+                                    PillButton("Skip", Modifier.weight(1f), 52.dp, background = c.track, textStyle = Type.strong(15, 22)) { skip() }
+                                }
+                                MelodyButtons.CHECK -> PrimaryButton(if (checking) "Playing…" else "Check my answer", Modifier.fillMaxWidth(), 52.dp) { check() }
+                                MelodyButtons.NONE -> Unit
                             }
-                        } else if (entered.size == midis.size && mode == PianoMode.ANSWER) {
-                            PrimaryButton(if (checking) "Playing…" else "Check my answer", Modifier.fillMaxWidth(), 52.dp) { check() }
                         }
                     }
                 }
@@ -482,7 +493,7 @@ private fun MelodyPlayBody(state: AppState, levelNum: Int, run: Int) {
             val whiteMidis = remember { (MelodyBook.LOW..MelodyBook.HIGH).filter { isWhiteKey(it) } }
             val locked = phase == MelodyPhase.REVEAL || checking || verdict == false
             Keyboard(
-                modifier = Modifier.bounceIn(4).alpha(if (locked) 0.6f else 1f),
+                modifier = Modifier.bounceIn(4).dim(!locked, 0.6f),
                 whites = whiteMidis.map { m ->
                     val f = flash?.takeIf { it.first == m }
                     WhiteKey(

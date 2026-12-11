@@ -162,8 +162,8 @@ class Player(
         const val MIN_SUSTAIN_MS = 180L
     }
 
-    fun preload(instrument: Instrument) {
-        engine.preload(instrument, (MIDDLE_C - 12)..(MIDDLE_C + 24))
+    fun preload(instrument: Instrument, range: IntRange = (MIDDLE_C - 12)..(MIDDLE_C + 24)) {
+        engine.preload(instrument, range)
     }
 
     /** The instruments a lesson will play, over every lesson octave, loaded before its first question. */

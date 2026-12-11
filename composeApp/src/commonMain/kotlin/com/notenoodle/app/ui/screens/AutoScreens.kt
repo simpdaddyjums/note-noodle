@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -63,9 +63,13 @@ import com.notenoodle.app.model.AutoConfig
 import com.notenoodle.app.model.AutoEntry
 import com.notenoodle.app.model.Instrument
 import com.notenoodle.app.model.KEY_NAMES
+import com.notenoodle.app.model.KeyChange
+import com.notenoodle.app.model.RandomKeys
 import com.notenoodle.app.model.LabelMode
+import com.notenoodle.app.model.MIDDLE_C
 import com.notenoodle.app.model.ScaleKind
 import com.notenoodle.app.model.dayLabel
+import com.notenoodle.app.platform.SessionControls
 import com.notenoodle.app.platform.keepScreenOn
 import com.notenoodle.app.platform.localDay
 import com.notenoodle.app.ui.components.BackIcon
@@ -77,12 +81,17 @@ import com.notenoodle.app.ui.components.PillButton
 import com.notenoodle.app.ui.components.PinnedBack
 import com.notenoodle.app.ui.components.PlayIcon
 import com.notenoodle.app.ui.components.PrimaryButton
+import com.notenoodle.app.ui.components.Reveal
 import com.notenoodle.app.ui.components.RoundIconButton
 import com.notenoodle.app.ui.components.SectionHeading
 import com.notenoodle.app.ui.components.Segmented
+import com.notenoodle.app.ui.components.Staff
+import com.notenoodle.app.ui.components.StaffNote
+import com.notenoodle.app.ui.components.Swap
 import com.notenoodle.app.ui.components.SwitchRow
 import com.notenoodle.app.ui.components.TutorialPopup
 import com.notenoodle.app.ui.components.bounceIn
+import com.notenoodle.app.ui.components.dim
 import com.notenoodle.app.ui.components.juicy
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type
@@ -93,6 +102,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.random.Random
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 
@@ -101,11 +111,11 @@ import kotlinx.coroutines.delay
 private fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, pad: Dp = 14.dp, onClick: () -> Unit) {
     val c = colors
     Box(
-        modifier.height(40.dp).juicy(c.grape, squish = 0.92f).clip(Pill).background(if (on) c.grape else c.track)
+        modifier.height(40.dp).juicy(c.grape, squish = 0.92f).clip(Pill).background(animateColorAsState(if (on) c.grape else c.track, tween(180), label = "chip").value)
             .clickable(role = Role.RadioButton, onClick = onClick).padding(horizontal = pad),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = Type.label(), color = if (on) Brand.White else c.ink, maxLines = 1)
+        Text(text, style = Type.label(), color = animateColorAsState(if (on) Brand.White else c.ink, tween(180), label = "chipText").value, maxLines = 1)
     }
 }
 
@@ -136,6 +146,7 @@ fun AutoScreen(state: AppState) {
             listOf(
                 "Hands-free ear training. Pick a key and a scale, press Start and put the phone down.",
                 "The app plays the scale once, then a note at a time. Say which note you think it is before the calm voice tells you. You score yourself with stars at the end. Tap About for the full story.",
+                "Don't worry if some of these options don't mean much yet. The defaults work well, and they pick up right where the first lesson level, C major, leaves off. Change anything you like: nothing here can break.",
             ),
             Brand.Mint,
         ) { fg -> PlayIcon(fg, 30.dp) }
@@ -173,7 +184,45 @@ private fun AutoScreenBody(state: AppState) {
                 Card(gap = 8.dp) {
                     KEY_NAMES.indices.chunked(6).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            row.forEach { k -> Chip(KEY_NAMES[k], cfg.key == k, Modifier.weight(1f), pad = 0.dp) { state.updateAuto { it.copy(key = k) } } }
+                            row.forEach { k -> Chip(KEY_NAMES[k], !cfg.randomKey && cfg.key == k, Modifier.weight(1f), pad = 0.dp) { state.updateAuto { it.copy(key = k, randomKey = false) } } }
+                        }
+                    }
+                    Chip("Random key", cfg.randomKey, Modifier.fillMaxWidth()) { state.updateAuto { it.copy(randomKey = true) } }
+                    Reveal(cfg.randomKey) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Pick keys from", style = Type.label())
+                                RandomKeys.entries.forEach { pool ->
+                                    Chip(pool.label, cfg.keyPool == pool, Modifier.fillMaxWidth()) { state.updateAuto { it.copy(keyPool = pool) } }
+                                }
+                                Swap(cfg.keyPool) { pool ->
+                                    Text(
+                                        when (pool) {
+                                            RandomKeys.ALL -> "Any of the 12 keys."
+                                            RandomKeys.NATURALS -> "C, D, E, F, G, A and B: no sharps or flats."
+                                            RandomKeys.ACCIDENTALS -> "D♭, E♭, F♯, A♭ and B♭."
+                                        },
+                                        style = Type.caption(), color = c.muted,
+                                    )
+                                }
+                            }
+                            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Change the key", style = Type.label())
+                                Segmented(KeyChange.entries, cfg.keyChange, { it.label }, { v -> state.updateAuto { it.copy(keyChange = v) } })
+                                Swap(cfg.keyChange) { change ->
+                                    Text(
+                                        if (change == KeyChange.EACH_NOTE) "Every note has its own key. The key note always plays first so you can hear it."
+                                        else "The voice says the new key and the scale plays before each set of 4 notes.",
+                                        style = Type.caption(), color = c.muted,
+                                    )
+                                }
+                            }
+                            Reveal(cfg.keyChange == KeyChange.EACH_NOTE) {
+                                SwitchRow(
+                                    "Say each new key", cfg.announceKey, { state.updateAuto { it.copy(announceKey = !it.announceKey) } },
+                                    "The voice names the key before every note (\"D major\"), so you can follow along without looking at the screen.",
+                                )
+                            }
                         }
                     }
                 }
@@ -228,7 +277,26 @@ private fun AutoScreenBody(state: AppState) {
                         Segmented((1..5).toList(), cfg.plays, { "$it" }, { v -> state.updateAuto { it.copy(plays = v) } })
                         Text("One play is the key note, the note, then both together. The answer comes after the last play.", style = Type.caption(), color = c.muted)
                     }
-                    SwitchRow("Play the key note first", cfg.keyNoteFirst, { state.updateAuto { it.copy(keyNoteFirst = !it.keyNoteFirst) } }, "Hear ${KEY_NAMES[cfg.key]}, then the note by itself, then both together, like a lesson question")
+                    Swap(cfg.randomEachNote) { eachNote ->
+                        if (eachNote) {
+                            Text("The key note always plays first while the key changes every note.", style = Type.caption(), color = c.muted)
+                        } else {
+                            val keyWord = if (cfg.randomKey) "the key note" else KEY_NAMES[cfg.key]
+                            SwitchRow("Play the key note first", cfg.keyNoteFirst, { state.updateAuto { it.copy(keyNoteFirst = !it.keyNoteFirst) } }, "Hear $keyWord, then the note by itself, then both together, like a lesson question")
+                        }
+                    }
+                    SwitchRow(
+                        "Random octave", cfg.randomOctave, { state.updateAuto { it.copy(randomOctave = !it.randomOctave) } },
+                        "The key note always plays in the middle of the piano, but the note you name can jump an octave up or down. " +
+                            "It is still the same note: a high E is still E. This trains you to hear a note's place in the key, not just how far it is from the key note.",
+                    )
+                    Reveal(cfg.randomOctave) {
+                        SwitchRow(
+                            "Use the whole piano", cfg.wholePiano, { state.updateAuto { it.copy(wholePiano = !it.wholePiano) } },
+                            "Off: the note stays within one octave of the middle. On: it can land anywhere from the very bottom of the piano to the very top. " +
+                                "The lowest and highest notes are much harder to name, so leave this off unless you want the challenge.",
+                        )
+                    }
                 }
             }
 
@@ -242,18 +310,19 @@ private fun AutoScreenBody(state: AppState) {
                         Text("The answer is given as", style = Type.label())
                         Segmented(LabelMode.entries, state.settings.labelMode, { it.label }, { v -> state.updateSettings { it.copy(labelMode = v) } })
                     }
-                    if (voiceMissing) {
+                    Reveal(voiceMissing) {
                         Text("The voice could not be started on this phone, so answers will only show on the screen.", style = Type.caption(), color = c.muted)
                     }
                 }
             }
 
             // Every scored session in the key and scale picked above, newest first.
-            val history by remember(cfg.key, cfg.scale) { androidx.compose.runtime.derivedStateOf { state.autoHistory(cfg.key, cfg.scale) } }
-            Section("Your history in ${cfg.title}", 7) {
+            val history by remember(cfg.historyKey, cfg.scale) { androidx.compose.runtime.derivedStateOf { state.autoHistory(cfg.historyKey, cfg.scale) } }
+            val historyName = if (cfg.randomKey) "${cfg.menuTitle} (${cfg.keyPool.label.lowercase()})" else cfg.title
+            Section("Your history in $historyName", 7) {
                 Card(gap = 10.dp) {
                     if (history.isEmpty()) {
-                        Text("No sessions in ${cfg.title} yet. The stars you give yourself after each one are saved here.", style = Type.body(14, 20), color = c.muted)
+                        Text("No sessions in $historyName yet. The stars you give yourself after each one are saved here.", style = Type.body(14, 20), color = c.muted)
                     } else {
                         val today = remember { localDay() }
                         val average = history.sumOf { it.stars } / history.size.toFloat()
@@ -278,7 +347,7 @@ private fun AutoScreenBody(state: AppState) {
         }
         PinnedBack(scroll, Brand.Mint, "Back to home", title = "Auto mode") { state.pop() }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(c.canvas).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp)) {
-            PrimaryButton("Start · ${cfg.title} · ${cfg.timeLabel.lowercase()}", Modifier.fillMaxWidth(), 56.dp) { state.push(Screen.AutoRun) }
+            PrimaryButton("Start · ${cfg.menuTitle} · ${cfg.timeLabel.lowercase()}", Modifier.fillMaxWidth(), 56.dp) { state.push(Screen.AutoRun) }
         }
     }
 }
@@ -307,9 +376,12 @@ fun AutoAboutScreen(state: AppState) {
                 "Nobody checks your answers. When you end the session, or the timer runs out, you give yourself one to five stars for how often you called the note before the voice did. " +
                     "Be honest; the stars are only for you. Every session is saved, and the Auto mode menu shows your history for the key and scale you have picked.")
             AboutCard(4, "The settings",
-                "Key and scale decide which notes can come up. Sound picks the instrument. " +
+                "Key and scale decide which notes can come up. Random key picks the key for you from all keys, the naturals only, or the sharps and flats only, and changes it every note or every 4 notes. With a new key every note, Say each new key has the voice name it first. Sound picks the instrument. " +
                     "Time runs from 2 minutes to 1 hour, or Infinite to keep going until you stop it. " +
                     "Times each note plays gives you longer to think. " +
+                    "Random octave is off unless you turn it on. The key note still plays in the middle of the piano, but each note you name is played in one of three octaves: the middle one, the one above or the one below. " +
+                    "Use the whole piano lets it go further, anywhere across all 88 keys, for an extra challenge. " +
+                    "The answer does not change with the octave (a high E and a low E are both E, or both three in the key of C), so you learn to recognise the note itself instead of judging how far it is from the key note. " +
                     "Turn Play the key note first off to hear each note on its own, with nothing to measure it against.")
             AboutCard(5, "The voice",
                 "It can say numbers (one, flat three), note names (E flat) or solfège (Do, Me). " +
@@ -336,6 +408,13 @@ private fun AboutCard(order: Int, title: String, body: String) {
 }
 
 private const val HISTORY_SHOWN = 8
+
+/** One note in this many is the key note again, at the same pitch. */
+private const val UNISON_ODDS = 50
+
+/** The lowest and highest keys of an 88-key piano, A0 and C8, for Random octave on the whole piano. */
+private const val PIANO_LOWEST = 21
+private const val PIANO_HIGHEST = 108
 
 /** How much quicker than the written-out timings a session runs: 1.2 is 20% faster. */
 private const val AUTO_TEMPO = 1.2f
@@ -366,7 +445,8 @@ fun AutoRunScreen(state: AppState) {
     val cfg = remember { state.autoConfig }
     val player = state.player
     val voice = remember { state.voice }
-    val notes = remember { cfg.notes() }
+    // The key being played now: the menu's key, or a random one that changes as the session goes.
+    var keyCfg by remember { mutableStateOf(if (cfg.randomKey) cfg.copy(key = cfg.nextRandomKey(null)) else cfg) }
     val limitMs = cfg.minutes * 60_000L
 
     var paused by remember { mutableStateOf(false) }
@@ -383,12 +463,24 @@ fun AutoRunScreen(state: AppState) {
         finished = true
         voice.stop()
         player.hush()
+        SessionControls.hide()
         if (count == 0) state.pop() else state.replace(Screen.AutoScore(count, (elapsedMs / 1000).toInt()))
     }
 
     DisposableEffect(Unit) {
         keepScreenOn(true)
-        onDispose { keepScreenOn(false); voice.stop() }
+        onDispose { keepScreenOn(false); voice.stop(); SessionControls.hide() }
+    }
+
+    // The same Pause and End in the notification shade and on the lock screen.
+    LaunchedEffect(paused, count, keyCfg.key) {
+        if (finished) return@LaunchedEffect
+        val notes = if (count == 1) "1 note so far" else "$count notes so far"
+        SessionControls.show(
+            "Auto mode · ${keyCfg.title.replaceFirstChar { it.uppercase() }}",
+            if (paused) "Paused · $notes" else notes,
+            paused, onPauseToggle = { paused = !paused }, onEnd = { end() },
+        )
     }
 
     // The session clock: only runs while not paused.
@@ -409,29 +501,60 @@ fun AutoRunScreen(state: AppState) {
             while (left > 0 || paused) { delay(50); if (!paused) left -= 50 }
         }
         val gap = state.settings.gap.millis
-        player.awaitLoaded(cfg.instrument, notes.first()..notes.last(), 2500)
+        val low = if (cfg.randomKey) MIDDLE_C else keyCfg.root
+        val high = (if (cfg.randomKey) MIDDLE_C + 23 else keyCfg.root + 12) + if (cfg.randomOctave) 12 else 0
+        val range = when {
+            cfg.randomOctave && cfg.wholePiano -> PIANO_LOWEST..PIANO_HIGHEST
+            cfg.randomOctave -> (low - 12)..high
+            else -> low..high
+        }
+        player.awaitLoaded(cfg.instrument, range, if (cfg.wholePiano) 5000 else 2500)
         hold(500)
-        voice.say(cfg.titleClip, cfg.spokenTitle, state.settings.volumeFraction); hold(300)
-        for (m in notes) { player.noteLit(cfg.instrument, m, 420); hold(480) }
-        hold(1500)
+
+        /** Says the key and scale and plays the scale once, so the ear knows the key. */
+        suspend fun introduceKey() {
+            stage = AutoStage.KEY
+            voice.say(keyCfg.titleClip, keyCfg.spokenTitle, state.settings.volumeFraction); hold(300)
+            for (m in keyCfg.notes()) { player.noteLit(cfg.instrument, m, 420); hold(480) }
+            hold(1500)
+        }
+        if (!cfg.randomEachNote) introduceKey()
 
         val recent = ArrayDeque<Int>()
+        var notesInKey = 0
         while (limitMs <= 0 || elapsedMs < limitMs) {
-            val m = pickAutoNote(notes, recent)
-            recent.addLast(m); if (recent.size > 2) recent.removeFirst()
+            if (cfg.randomKey && count > 0 && notesInKey >= cfg.keyChange.notes) {
+                keyCfg = cfg.copy(key = cfg.nextRandomKey(keyCfg.key))
+                notesInKey = 0
+                if (!cfg.randomEachNote) introduceKey()
+            }
+            notesInKey++
+            if (cfg.randomEachNote && cfg.announceKey && voice.available) {
+                voice.say(keyCfg.titleClip, keyCfg.spokenTitle, state.settings.volumeFraction); hold(300)
+            }
+            // The key note itself (the very same pitch, played twice) only comes up about one time in fifty.
+            val root = keyCfg.root
+            val unison = Random.nextInt(UNISON_ODDS) == 0
+            val picked = if (unison) root else pickAutoNote(keyCfg.notes().filter { it != root }, recent)
+            recent.addLast(picked); if (recent.size > 2) recent.removeFirst()
+            val m = when {
+                unison || !cfg.randomOctave -> picked
+                cfg.wholePiano -> (PIANO_LOWEST..PIANO_HIGHEST).filter { it.mod(12) == picked.mod(12) && it != root }.random()
+                else -> listOf(-12, 0, 12).map { picked + it }.filter { it != root }.random()
+            }
             current = m; stage = AutoStage.LISTEN; playIndex = 0; part = AutoPart.NOTE
             repeat(cfg.plays) { i ->
                 playIndex = i + 1
                 if (i > 0) hold(700)                                    // a breath between repeats
-                if (cfg.keyNoteFirst) {
+                if (cfg.playsKeyNote) {
                     // like a lesson question: the key note, the note by itself, then both together,
                     // each faded out before the next so they stay three separate sounds
                     part = AutoPart.KEY_NOTE
-                    player.hush(); player.noteLit(cfg.instrument, cfg.root, 900); hold(gap + 500)
+                    player.hush(); player.noteLit(cfg.instrument, keyCfg.root, 900); hold(gap + 500)
                     part = AutoPart.NOTE
                     player.hush(); player.noteLit(cfg.instrument, m, 900); hold(gap + 500)
                     part = AutoPart.TOGETHER
-                    player.hush(); player.noteLit(cfg.instrument, cfg.root, 1300); player.noteLit(cfg.instrument, m, 1300); hold(gap + 900)
+                    player.hush(); player.noteLit(cfg.instrument, keyCfg.root, 1300); player.noteLit(cfg.instrument, m, 1300); hold(gap + 900)
                 } else {
                     part = AutoPart.NOTE
                     player.noteLit(cfg.instrument, m, 900); hold(gap + 900)
@@ -440,7 +563,7 @@ fun AutoRunScreen(state: AppState) {
             hold(1500)                                              // thinking time before the answer
             stage = AutoStage.ANSWER
             count++
-            if (voice.available) voice.say(cfg.clip(m, state.settings.labelMode), cfg.spoken(m, state.settings.labelMode), state.settings.volumeFraction) else hold(1000)
+            if (voice.available) voice.say(keyCfg.clip(m, state.settings.labelMode), keyCfg.spoken(m, state.settings.labelMode), state.settings.volumeFraction) else hold(1000)
             hold(2000)
         }
         end()
@@ -452,7 +575,7 @@ fun AutoRunScreen(state: AppState) {
     val pulse by animateFloatAsState(if (ringing) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 400f), label = "pulse")
     // The answer does not just appear: the disc's colour washes in, the disc gives a small bounce,
     // and the label springs up from small while the question mark fades away.
-    val discColor by animateColorAsState(if (answer) solidFor((note!! - cfg.root).mod(12)) else c.surface, tween(450), label = "disc")
+    val discColor by animateColorAsState(if (answer) solidFor((note!! - keyCfg.root).mod(12)) else c.surface, tween(450), label = "disc")
     val pop by animateFloatAsState(if (answer) 1f else 0f, spring(dampingRatio = 0.4f, stiffness = 220f), label = "pop")
     val face = when {
         answer -> DiscFace.Answer(note!!)
@@ -464,7 +587,7 @@ fun AutoRunScreen(state: AppState) {
         Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RoundIconButton(Brand.Mint, "End the session", onClick = { end() }) { CloseIcon() }
             Column(Modifier.weight(1f)) {
-                Text(cfg.title.replaceFirstChar { it.uppercase() }, style = Type.heading(), color = c.head, maxLines = 1)
+                Text(keyCfg.title.replaceFirstChar { it.uppercase() }, style = Type.heading(), color = c.head, maxLines = 1)
                 Text("${cfg.instrument.label} · ${if (count == 1) "1 note" else "$count notes"} so far", style = Type.caption(), color = c.muted)
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -489,10 +612,10 @@ fun AutoRunScreen(state: AppState) {
                 ) { f ->
                     when (f) {
                         is DiscFace.Answer -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(cfg.label(f.midi, state.settings.labelMode), style = Type.display(72, 80), color = onSolid(f.midi - cfg.root))
-                            if (state.settings.labelMode != LabelMode.NOTES) Text(cfg.noteName(f.midi), style = Type.strong(), color = onSolid(f.midi - cfg.root))
+                            Text(keyCfg.label(f.midi, state.settings.labelMode), style = Type.display(72, 80), color = onSolid(f.midi - keyCfg.root))
+                            if (state.settings.labelMode != LabelMode.NOTES) Text(keyCfg.noteName(f.midi), style = Type.strong(), color = onSolid(f.midi - keyCfg.root))
                         }
-                        DiscFace.Key -> Text(KEY_NAMES[cfg.key], style = Type.display(72, 80), color = c.head)
+                        DiscFace.Key -> Text(KEY_NAMES[keyCfg.key], style = Type.display(72, 80), color = c.head)
                         DiscFace.Question -> Text("?", style = Type.display(96, 100), color = c.muted)
                     }
                 }
@@ -501,11 +624,21 @@ fun AutoRunScreen(state: AppState) {
                 paused -> "Paused"
                 stage == AutoStage.KEY -> "Listen to the scale: this is the key"
                 answer -> "Did you get it?"
-                part == AutoPart.KEY_NOTE -> "The key note"
+                part == AutoPart.KEY_NOTE -> if (cfg.randomKey) "The key note: ${KEY_NAMES[keyCfg.key]}" else "The key note"
                 part == AutoPart.TOGETHER -> "Both together"
                 else -> "Say it to yourself"
             }
             Text(line, style = Type.title(24, 30), color = c.head, textAlign = TextAlign.Center)
+            // The notes as written music: the key note from the start, the note to name once the answer is given.
+            var written by remember { mutableStateOf<List<StaffNote>>(emptyList()) }
+            if (note != null && stage != AutoStage.KEY) {
+                val notes = listOf(
+                    StaffNote(keyCfg.root, keyCfg.noteName(keyCfg.root), solidFor(0)),
+                    StaffNote(note, keyCfg.noteName(note), solidFor(note - keyCfg.root), hidden = !answer),
+                )
+                if (notes != written) written = notes
+            }
+            Reveal(stage != AutoStage.KEY && note != null && state.settings.showStaff) { Staff(written, Modifier.widthIn(max = 300.dp), height = 88.dp) }
             // One dot per play of this note, filling as they go.
             Row(Modifier.height(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (stage != AutoStage.KEY) repeat(cfg.plays) { i ->
@@ -545,7 +678,7 @@ fun AutoScoreScreen(state: AppState, total: Int, seconds: Int) {
             }
             Text("How did it go?", style = Type.title(), color = c.head, textAlign = TextAlign.Center)
             Text(
-                "${clock(seconds * 1000L)} in ${cfg.title}. How often did you call the note before the voice did?",
+                "${clock(seconds * 1000L)} in ${cfg.menuTitle}. How often did you call the note before the voice did?",
                 style = Type.body(15, 22), color = c.muted, textAlign = TextAlign.Center,
             )
         }
@@ -569,7 +702,7 @@ fun AutoScoreScreen(state: AppState, total: Int, seconds: Int) {
         }
 
         Column(Modifier.bounceIn(3), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.alpha(if (stars == 0) 0.45f else 1f)) {
+            Box(Modifier.dim(stars > 0, 0.45f)) {
                 PrimaryButton("Save my stars", Modifier.fillMaxWidth(), 56.dp, enabled = stars > 0) { save(); state.popTo(Screen.Auto) }
             }
             PillButton(if (stars == 0) "Go again without scoring" else "Save and go again", Modifier.fillMaxWidth(), 56.dp) { if (stars > 0) save(); state.replace(Screen.AutoRun) }
@@ -607,7 +740,7 @@ private fun pickAutoNote(notes: List<Int>, recent: List<Int>): Int {
     val fresh = notes.filter { n -> recent.none { it.mod(12) == n.mod(12) } }
         .ifEmpty { notes.filter { it != prev } }.ifEmpty { notes }
     val weighted = fresh.map { n -> n to if (prev != null && kotlin.math.abs(n - prev) <= 2) 1 else 5 }
-    var r = kotlin.random.Random.nextInt(weighted.sumOf { it.second })
+    var r = Random.nextInt(weighted.sumOf { it.second })
     for ((n, w) in weighted) { if (r < w) return n; r -= w }
     return fresh.last()
 }

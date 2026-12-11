@@ -8,6 +8,8 @@ data class AppSettings(
     /** Note names (C D E) out of the box; Settings offers numbers and solfège. */
     val labelMode: LabelMode = LabelMode.NOTES,
     val coloredKeys: Boolean = true,
+    /** Writes the notes on a music staff in the lessons and Auto mode as well. */
+    val showStaff: Boolean = true,
     val autoRotate: Boolean = true,
     /** The lesson sound: every level except the Instruments one, which mixes sounds on purpose. */
     val instrument: Instrument = Instrument.SYNTH,
@@ -35,6 +37,7 @@ data class AppSettings(
         prefs.put("showNames", showNames.toString())
         prefs.put("labelMode", labelMode.id)
         prefs.put("coloredKeys", coloredKeys.toString())
+        prefs.put("showStaff", showStaff.toString())
         prefs.put("autoRotate", autoRotate.toString())
         prefs.put("instrument", instrument.id)
         prefs.put("pianoInstrument", pianoInstrument.id)
@@ -57,6 +60,7 @@ data class AppSettings(
                 showNames = prefs.get("showNames")?.toBooleanStrictOrNull() ?: d.showNames,
                 labelMode = LabelMode.fromId(prefs.get("labelMode")),
                 coloredKeys = prefs.get("coloredKeys")?.toBooleanStrictOrNull() ?: d.coloredKeys,
+                showStaff = prefs.get("showStaff")?.toBooleanStrictOrNull() ?: d.showStaff,
                 autoRotate = prefs.get("autoRotate")?.toBooleanStrictOrNull() ?: d.autoRotate,
                 instrument = Instrument.fromId(prefs.get("instrument")).let { if (it in Instrument.pickable) it else d.instrument },
                 pianoInstrument = Instrument.fromId(prefs.get("pianoInstrument") ?: prefs.get("instrument")).let { if (it in Instrument.pickable) it else d.pianoInstrument },

@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +42,7 @@ import com.notenoodle.app.ui.components.SectionHeading
 import com.notenoodle.app.ui.components.Segmented
 import com.notenoodle.app.ui.components.SwitchRow
 import com.notenoodle.app.ui.components.bounceIn
+import com.notenoodle.app.ui.components.dim
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.SOLID
 import com.notenoodle.app.ui.theme.Type
@@ -84,9 +84,10 @@ fun SettingsScreen(state: AppState) {
                     Segmented(LabelMode.entries, s.labelMode, { it.label }, { v -> state.updateSettings { it.copy(labelMode = v) } })
                 }
                 SwitchRow("Colored keys", s.coloredKeys, { state.updateSettings { it.copy(coloredKeys = !it.coloredKeys) } }, "Each note of the scale gets its own color")
-                Row(Modifier.fillMaxWidth().height(20.dp).alpha(if (s.coloredKeys) 1f else 0.4f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth().height(20.dp).dim(s.coloredKeys), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(0, 2, 4, 5, 7, 9, 11).forEach { pc -> Box(Modifier.weight(1f).height(20.dp).clip(Pill).background(SOLID.getValue(pc))) }
                 }
+                SwitchRow("Notes on a staff", s.showStaff, { state.updateSettings { it.copy(showStaff = !it.showStaff) } }, "Writes the notes in music notation too, after each lesson answer, on the interval pages and in Auto mode")
                 SwitchRow("Auto-rotate piano", s.autoRotate, { state.updateSettings { it.copy(autoRotate = !it.autoRotate) } }, "Turns the piano sideways when you turn your phone, if rotation lock is off")
             }
         }
@@ -118,7 +119,7 @@ fun SettingsScreen(state: AppState) {
                 }
                 SwitchRow("Tune on hold", s.holdArpeggio, { state.updateSettings { it.copy(holdArpeggio = !it.holdArpeggio) } }, "Press and hold anywhere outside a lesson for a short well-known lick on the synth")
                 SwitchRow("Startup sound", s.startupSound, { state.updateSettings { it.copy(startupSound = !it.startupSound) } }, "A quick well-known lick when the app opens")
-                Column(Modifier.alpha(if (s.startupSound || s.holdArpeggio) 1f else 0.4f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.dim(s.startupSound || s.holdArpeggio), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Startup, hold and toy piano volume", style = Type.label())
                         Text("${s.startupVolume}%", style = Type.label(), color = c.muted)
@@ -143,7 +144,7 @@ fun SettingsScreen(state: AppState) {
                     Segmented(listOf(5, 10, 20), s.questionsPerLesson, { "$it" }, { v -> state.updateSettings { it.copy(questionsPerLesson = v) } })
                 }
                 SwitchRow("Auto-play next question", s.autoPlayNext, { state.updateSettings { it.copy(autoPlayNext = !it.autoPlayNext) } }, "Plays the notes as soon as you continue")
-                Column(Modifier.alpha(if (s.autoPlayNext) 1f else 0.4f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.dim(s.autoPlayNext), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Default plays for a new question", style = Type.label())
                     Segmented(listOf(1, 2, 3, 4, 5), s.autoRepeats, { "$it" }, { v -> state.updateSettings { it.copy(autoRepeats = v) } }, enabled = s.autoPlayNext)
                     Text("How many times each new question plays on its own. The play button always plays it just once.", style = Type.caption(), color = c.muted)
@@ -198,7 +199,7 @@ fun SettingsScreen(state: AppState) {
                 Text("Note Noodle: Interval Ear Training", style = Type.cardTitle(), color = c.head)
                 Text("Sounds", style = Type.label())
                 Text(
-                    "Piano: Salamander Grand Piano by Alexander Holm (CC BY 3.0). Flute: VSCO 2 Community Edition by Versilian Studios (CC0). Guitar: Spanish Classical Guitar from the FreePats project (CC0). Synth is generated in the app. Auto mode voice: made with Piper from the public-domain LJ Speech recordings. Melodies: public-domain tunes. Fonts: Poppins and Baloo 2 (SIL Open Font License).",
+                    "Piano: Salamander Grand Piano by Alexander Holm (CC BY 3.0). Flute: VSCO 2 Community Edition by Versilian Studios (CC0). Guitar: Spanish Classical Guitar from the FreePats project (CC0). Synth is generated in the app. Auto mode voice: made with Kokoro by hexgrad (Apache 2.0). Melodies: public-domain tunes. Fonts: Poppins and Baloo 2 (SIL Open Font License). Clef, sharp and flat shapes: Bravura by Steinberg (SIL Open Font License).",
                     style = Type.caption(), color = c.muted,
                 )
             }

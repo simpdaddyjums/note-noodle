@@ -27,4 +27,5 @@ good way to give credit (and keeps the `Required Notice` line from `LICENSE` wit
 
 The bundled audio samples and fonts are not the author's work and keep their own licenses: the
 Salamander Grand Piano (CC BY 3.0), VSCO 2 Community Edition flute (CC0), FreePats guitar (CC0),
-and the Poppins and Baloo 2 fonts (SIL Open Font License, see `docs/`). See `README.md` for details.
+the Poppins and Baloo 2 fonts, and the clef, sharp and flat shapes from the Bravura music font
+(all SIL Open Font License, see `docs/`). See `README.md` for details.

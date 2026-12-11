@@ -10,9 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -25,7 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.notenoodle.app.AppState
@@ -44,7 +45,6 @@ import com.notenoodle.app.ui.components.Keyboard
 import com.notenoodle.app.ui.components.MiniKeyboard
 import com.notenoodle.app.ui.components.PillButton
 import com.notenoodle.app.ui.components.PillSwitch
-import com.notenoodle.app.ui.components.PinnedBack
 import com.notenoodle.app.ui.components.PlayIcon
 import com.notenoodle.app.ui.components.RotateIcon
 import com.notenoodle.app.ui.components.RoundIconButton
@@ -55,6 +55,7 @@ import com.notenoodle.app.ui.components.WHITE_MIDIS
 import com.notenoodle.app.ui.components.WhiteKey
 import com.notenoodle.app.ui.components.blackPositions
 import com.notenoodle.app.ui.components.bounceIn
+import com.notenoodle.app.ui.components.dim
 import com.notenoodle.app.ui.theme.Brand
 import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
@@ -98,9 +99,15 @@ private fun PianoScreenBody(state: AppState) {
         requestOrientation(forced ?: if (settings.autoRotate) OrientationMode.AUTO else OrientationMode.PORTRAIT)
     }
     DisposableEffect(Unit) { onDispose { requestOrientation(OrientationMode.PORTRAIT) } }
-    // Every sound the picker offers is loaded as the screen opens, so switching plays at once instead of
-    // dropping the first notes while the samples decode.
-    LaunchedEffect(Unit) { Instrument.pickable.forEach { player.preload(it) } }
+    // The keyboard only appears once every key of the chosen sound has loaded, so the first notes play
+    // at once instead of lagging while the samples decode. The other sounds load right after, so
+    // switching is instant too.
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(settings.pianoInstrument) {
+        player.awaitLoaded(settings.pianoInstrument, FULL_PIANO, maxWaitMs = 8000)
+        ready = true
+        Instrument.pickable.forEach { player.preload(it, FULL_PIANO) }
+    }
 
     val held = remember { HashMap<Int, Pair<Int, kotlin.time.TimeMark>>() }
     fun play(midi: Int) {
@@ -155,7 +162,7 @@ private fun PianoScreenBody(state: AppState) {
                 if (land) Tag(rangeText, c.surface, c.ink, height = 32.dp)
                 Box(Modifier.weight(1f))
                 if (land) {
-                    Box(Modifier.alpha(if (settings.showNames) 1f else 0.4f)) {
+                    Box(Modifier.dim(settings.showNames)) {
                         Segmented(LabelMode.entries, settings.labelMode, { it.label }, { m -> state.updateSettings { it.copy(labelMode = m) } }, enabled = settings.showNames, background = c.surface, fill = false, textSize = 13)
                     }
                     PillSwitch(settings.showNames, { state.updateSettings { it.copy(showNames = !it.showNames) } }, "Note names")
@@ -167,35 +174,35 @@ private fun PianoScreenBody(state: AppState) {
             }
         }
 
-        val scroll = rememberScrollState()
         if (!land) {
+            // Everything fits on one screen: the keyboard keeps a comfortable height and only shrinks on a short phone.
             Column(
-                Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Box(Modifier.bounceIn(0)) { header() }
-                Keyboard(whites, blacks, Modifier.bounceIn(1), height = 232.dp, glide = true)
-                Card(Modifier.bounceIn(2), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp), gap = 10.dp) {
+                val keysSize = Modifier.weight(1f, fill = false).heightIn(min = 140.dp, max = 220.dp)
+                if (ready) Keyboard(whites, blacks, keysSize.bounceIn(1), fillHeight = true, glide = true)
+                else LoadingKeys(keysSize.fillMaxWidth().height(220.dp))
+                Card(Modifier.bounceIn(2), padding = PaddingValues(12.dp), gap = 8.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RoundIconButton(c.track, "Slide left", 44.dp, onClick = { octave = (oct - 1).coerceAtLeast(0) }) { BackIcon(c.ink, 18.dp) }
+                        RoundIconButton(c.track, "Slide left", 40.dp, onClick = { octave = (oct - 1).coerceAtLeast(0) }) { BackIcon(c.ink, 18.dp) }
                         Text(rangeText, style = Type.label(), textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                        RoundIconButton(c.track, "Slide right", 44.dp, onClick = { octave = (oct + 1).coerceAtMost(maxStart) }) { ForwardIcon(c.ink, 18.dp) }
+                        RoundIconButton(c.track, "Slide right", 40.dp, onClick = { octave = (oct + 1).coerceAtMost(maxStart) }) { ForwardIcon(c.ink, 18.dp) }
                     }
                     MiniKeyboard(WHITE_MIDIS, start, view, { m -> solidFor(m % 12) }, miniPick)
-                    Text("Drag to jump between octaves on all 88 keys", style = Type.caption(), color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
-                Card(Modifier.bounceIn(3), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp), gap = 8.dp) {
-                    Text("Sound", style = Type.strong(), modifier = Modifier.height(32.dp))
-                    Segmented(Instrument.pickable, settings.pianoInstrument, { it.label }, { i -> state.updateSettings { it.copy(pianoInstrument = i) } })
-                    Text("Just for this piano. The lesson sound lives in Settings.", style = Type.caption(), color = c.muted)
-                }
-                Card(Modifier.bounceIn(4), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp), gap = 8.dp) {
-                    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Note names", style = Type.strong(), modifier = Modifier.weight(1f))
-                        PillSwitch(settings.showNames, { state.updateSettings { it.copy(showNames = !it.showNames) } }, "Note names")
+                Card(Modifier.bounceIn(3), padding = PaddingValues(12.dp), gap = 10.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Sound", style = Type.strong(), modifier = Modifier.width(58.dp))
+                        Segmented(Instrument.pickable, settings.pianoInstrument, { it.label }, { i -> state.updateSettings { it.copy(pianoInstrument = i) } }, Modifier.weight(1f), textSize = 13)
                     }
-                    Box(Modifier.alpha(if (settings.showNames) 1f else 0.4f)) {
-                        Segmented(LabelMode.entries, settings.labelMode, { it.label }, { m -> state.updateSettings { it.copy(labelMode = m) } }, enabled = settings.showNames)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Names", style = Type.strong(), modifier = Modifier.width(58.dp))
+                        Box(Modifier.weight(1f).dim(settings.showNames)) {
+                            Segmented(LabelMode.entries, settings.labelMode, { it.label }, { m -> state.updateSettings { it.copy(labelMode = m) } }, enabled = settings.showNames, textSize = 12, height = 36.dp)
+                        }
+                        PillSwitch(settings.showNames, { state.updateSettings { it.copy(showNames = !it.showNames) } }, "Note names")
                     }
                 }
             }
@@ -205,7 +212,8 @@ private fun PianoScreenBody(state: AppState) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(Modifier.bounceIn(0)) { header() }
-                Keyboard(whites, blacks, modifier = Modifier.weight(1f).bounceIn(1), fillHeight = true, glide = true)
+                if (ready) Keyboard(whites, blacks, modifier = Modifier.weight(1f).bounceIn(1), fillHeight = true, glide = true)
+                else LoadingKeys(Modifier.weight(1f).fillMaxWidth())
                 Row(Modifier.bounceIn(2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     RoundIconButton(c.surface, "Slide left", 44.dp, onClick = { octave = (oct - 1).coerceAtLeast(0) }) { BackIcon(c.ink, 18.dp) }
                     MiniKeyboard(WHITE_MIDIS, start, view, { m -> solidFor(m % 12) }, miniPick, modifier = Modifier.weight(1f), height = 40.dp)
@@ -215,6 +223,16 @@ private fun PianoScreenBody(state: AppState) {
             }
         }
 
-        if (!land) PinnedBack(scroll, Brand.Sky, "Back to home", title = "Piano") { state.pop() }
+    }
+}
+
+/** Every key on the piano, A0 to C8. */
+private val FULL_PIANO = 21..108
+
+/** Stands where the keyboard goes while its sounds load. */
+@Composable
+private fun LoadingKeys(modifier: Modifier) {
+    Box(modifier.clip(RoundedCornerShape(24.dp)).background(colors.surface), contentAlignment = Alignment.Center) {
+        Text("Getting the sounds ready…", style = Type.label(), color = colors.muted)
     }
 }
