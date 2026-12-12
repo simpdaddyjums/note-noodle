@@ -25,7 +25,9 @@ The iOS app has the same version (1.1.5, build 7).
 - **Home**: Interval training, Melodies, Auto mode, Piano and Settings (the candy cards), a small "?" button that opens
   Why intervals matter, a "Keep going" card
   for a half-finished lesson, playable hero bubbles and bars, and a top-right pill that opens
-  **About me**.
+  **About me**. A flame next to the "?" shows the **day streak** (days in a row with any practice:
+  a lesson, a tune or Auto mode); tap it for the current and longest streak. On first launch the
+  "?" and Interval training hop until they've been tapped once.
 - **Interval training**: five levels, unlocking in order. Every question starts on C.
   1. **C major** (4 lessons): Tonic, 4th, 5th and octave → add the 7th → add the 2nd → add the
      3rd and 6th.
@@ -51,9 +53,11 @@ The iOS app has the same version (1.1.5, build 7).
   tune's name stays hidden until its notes are found. The 43 tunes (folk songs, carols and classical themes, all free worldwide) are in `model/Melodies.kt`
   as semitone offsets from the key note (see `docs/SAMPLES.md`). Minor-key tunes are not in
   yet.
-- **Auto mode** (hands-free): pick a key (all 12) and a scale (14, from major to chromatic),
-  the sound (Synth · Piano · Flute · Guitar), the time (Infinite, or 2 to 60 minutes on a
-  slider) and how many times each note plays (1–5). It opens on C major, Synth, with the key
+- **Auto mode** (hands-free): pick a key (all 12) and a scale (14, from major to chromatic).
+  Everything else is under an **Advanced options** switch: the sound (Synth · Piano · Flute ·
+  Guitar), the time (Infinite, or 2 to 60 minutes on a slider), how many times each note plays
+  (1–5), random keys and octaves, and the voice. The Today card shows minutes practised, the daily
+  goal and the day streak; while it runs, a countdown shows the time left to today's goal. It opens on C major, Synth, with the key
   note first. The app plays the scale once to set the key; then each play is the key note, the
   note by itself, and both together. You say to yourself what the note is, and after the last
   play, and a short pause, the phone's speech voice says the answer (as a note name, number or solfège) while the
@@ -72,7 +76,8 @@ The iOS app has the same version (1.1.5, build 7).
 - **Piano**: all 88 keys in 8-key (portrait) or 15-key (landscape) windows, the mini 88-key
   slider, labels in C D E (the default) / 1 2 3 / Do Re Mi, and its own **Sound** picker:
   **Synth · Piano · Guitar**.
-- **Settings**: Light/Dark/Match phone, note names, label style, colored keys, auto-rotate
+- **Settings**: Light/Dark/Match phone (first), daily reminders for lessons and Auto mode (with a
+  daily Auto mode goal and "keep reminding me" up to every 10 hours), note names, label style, colored keys, auto-rotate
   piano, volume, **Lesson sound** (Synth · Piano · Guitar), gap between notes, tune on hold,
   startup sound, startup/hold volume, questions per lesson, auto-play next question, default
   plays for a new question (1–5), unlock all, reset settings, reset progress, and About
