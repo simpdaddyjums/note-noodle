@@ -1,5 +1,8 @@
 package com.notenoodle.app.platform
 
+/** True in the iPhone app: for the few places the two apps must differ (keep these rare). */
+expect val isIos: Boolean
+
 /** Tiny string key-value store: SharedPreferences on Android, NSUserDefaults on iOS. */
 expect class Prefs() {
     fun get(key: String): String?

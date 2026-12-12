@@ -16,3 +16,8 @@ keystore.properties
 pipe-organ/
 cdp100-stand/
 dist/
+
+# iOS build output
+iosApp/build/
+iosApp/iosApp.xcodeproj/xcuserdata/
+iosApp/iosApp.xcodeproj/project.xcworkspace/xcuserdata/

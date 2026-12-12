@@ -1,35 +1,64 @@
 package com.notenoodle.app.audio
 
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCSignatureOverride
 import platform.AVFAudio.AVSpeechBoundary
+import platform.AVFAudio.AVSpeechSynthesisVoice
 import platform.AVFAudio.AVSpeechSynthesizer
+import platform.AVFAudio.AVSpeechSynthesizerDelegateProtocol
 import platform.AVFAudio.AVSpeechUtterance
-import platform.darwin.DISPATCH_TIME_NOW
-import platform.darwin.NSEC_PER_MSEC
-import platform.darwin.dispatch_after
-import platform.darwin.dispatch_get_main_queue
-import platform.darwin.dispatch_time
+import platform.AVFAudio.AVSpeechUtteranceDefaultSpeechRate
+import platform.darwin.NSObject
 
-/**
- * iOS speech (written without compiling, like the rest of iosMain). It does not listen for the
- * end of an utterance yet; it estimates the length from the text instead.
- */
+/** Says the answers with the iPhone's own speech voice, and reports when it has really finished. */
+@OptIn(ExperimentalForeignApi::class)
 actual class Voice actual constructor() {
     private val synth = AVSpeechSynthesizer()
+    private var waiting: (() -> Unit)? = null
+    private var current: AVSpeechUtterance? = null
+
+    private val listener = object : NSObject(), AVSpeechSynthesizerDelegateProtocol {
+        @ObjCSignatureOverride
+        override fun speechSynthesizer(synthesizer: AVSpeechSynthesizer, didFinishSpeechUtterance: AVSpeechUtterance) = finished(didFinishSpeechUtterance)
+
+        @ObjCSignatureOverride
+        override fun speechSynthesizer(synthesizer: AVSpeechSynthesizer, didCancelSpeechUtterance: AVSpeechUtterance) = finished(didCancelSpeechUtterance)
+    }
+
+    init {
+        synth.delegate = listener
+        // The app's own audio session (set up by AudioEngine) already allows playback in the background.
+        synth.usesApplicationAudioSession = true
+    }
+
+    private fun finished(u: AVSpeechUtterance) {
+        if (u !== current) return
+        current = null
+        val done = waiting
+        waiting = null
+        done?.invoke()
+    }
 
     actual val available: Boolean get() = true
 
-    /** Speaks [text] with the system voice. */
     actual fun speak(text: String, volume: Float, onDone: () -> Unit) {
+        stop()
         val u = AVSpeechUtterance.speechUtteranceWithString(text)
-        u.rate = 0.42f
-        u.pitchMultiplier = 0.9f
-        u.volume = volume
+        u.voice = AVSpeechSynthesisVoice.voiceWithLanguage("en-US")
+        // a little slower and lower than normal, like the Android voice
+        u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9f
+        u.pitchMultiplier = 0.92f
+        u.volume = volume.coerceIn(0f, 1f)
+        current = u
+        waiting = onDone
         synth.speakUtterance(u)
-        val ms = 600L + 90L * text.length
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, ms * NSEC_PER_MSEC.toLong()), dispatch_get_main_queue()) { onDone() }
     }
 
-    actual fun stop() { synth.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate) }
+    actual fun stop() {
+        current = null
+        waiting = null
+        if (synth.speaking) synth.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+    }
 
     actual fun release() { stop() }
 }

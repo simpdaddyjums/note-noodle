@@ -20,6 +20,8 @@ actual class Prefs actual constructor() {
     }
 }
 
+actual val isIos: Boolean = false
+
 actual fun requestOrientation(mode: OrientationMode) {
     val a = AppContext.activity ?: return
     a.requestedOrientation = when (mode) {

@@ -150,7 +150,7 @@ class AppState(private val prefs: Prefs, engine: AudioEngine, scope: CoroutineSc
     }
 
     /** A lesson or melody was finished today, so today's lesson reminder can stay quiet. */
-    fun markLessonPracticed() { PracticeLog.markLesson(prefs); practiceVersion++ }
+    fun markLessonPracticed() { PracticeLog.markLesson(prefs); practiceVersion++; ReminderAlarms.reschedule() }
 
     /** Days in a row with some practice, and the longest run so far. */
     fun streak(): Int { practiceVersion; return PracticeLog.streak(prefs, localDay()) }

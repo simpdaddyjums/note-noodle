@@ -1,10 +1,11 @@
 # Note Noodle: Interval Ear Training
 
-An interval ear-training app for Android. The icon is a blue and a coral-red noodle twisting
-across a sunshine-yellow tile, grape where they overlap.
+An interval ear-training app for Android and iPhone. The icon is a pink and a sky-blue noodle
+twisting across a white tile, indigo where they overlap.
 
-Kotlin Multiplatform + Compose Multiplatform. Android builds today; the iOS targets are
-declared behind a flag so the same `commonMain` UI and logic can ship on iPhone later.
+Kotlin Multiplatform + Compose Multiplatform: every screen and all the logic live once in
+`commonMain` and ship on both. Android is released; the iOS app (`iosApp/`) builds and is being
+readied for the App Store.
 
 ## License
 
@@ -19,6 +20,7 @@ bundled sounds and fonts keep their own licenses (listed under Sounds below and 
 ## What is in the app
 
 Version 1.1.4 (`com.notenoodle.app`, version code 6; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
+The iOS app has the same version (1.1.4, build 6).
 
 - **Home**: Interval training, Melodies, Auto mode, Piano and Settings (the candy cards), a small "?" button that opens
   Why intervals matter, a "Keep going" card
@@ -81,6 +83,24 @@ Version 1.1.4 (`com.notenoodle.app`, version code 6; the app id and the Kotlin p
   anywhere outside the musical screens plays another (always on the synth), taps leave
   sparkles, and About me loops an original piano tune.
 
+## Keeping Android and iOS in step
+
+- **One app, two thin shells.** Screens, menus, settings, lessons and every feature go in
+  `composeApp/src/commonMain`, so a change lands on both phones at once. Never copy a screen into
+  a platform folder.
+- **Platform code only talks to the phone.** `androidMain` and `iosMain` hold the `actual`
+  versions of the `expect` declarations in `commonMain` (sound, voice, saved settings, reminders,
+  lock-screen controls, rotation, status bar). A new `expect` needs both `actual`s in the same
+  change, even if one is a stub with a comment saying why.
+- **Where the two must differ** (an App Store rule, say), branch on `isIos` from
+  `platform/Platform.kt` inside the shared screen rather than making two screens.
+- **One version number.** Every release bumps both together in one commit: `versionName` and
+  `versionCode` in `composeApp/build.gradle.kts`, and `MARKETING_VERSION` and
+  `CURRENT_PROJECT_VERSION` in `iosApp/iosApp.xcodeproj/project.pbxproj` (same values), plus the
+  version lines in this README and `docs/PLAY_STORE.md`. Tag it `vX.Y.Z`.
+- **Check both before a release.** Build Android (`assembleRelease`) and iOS (the `xcodebuild`
+  line under Building (iOS)), and try the change on the emulator and the iOS simulator.
+
 ## Releasing
 
 `docs/PLAY_STORE.md` is the Google Play checklist (upload key, bundle build, console answers);
@@ -110,11 +130,14 @@ composeApp/
     ui/screens/            Home, Lessons, Intro, Training, Complete, Piano, Settings, About, AboutMe,
                            AutoScreens (menu, about, session, self-score),
                            MelodyScreens (levels list, tune screen with the try-it piano)
-  src/androidMain/         MainActivity, SoundPool/AudioTrack AudioEngine, SharedPreferences, orientation
-  src/iosMain/             AVAudioPlayer AudioEngine + NSUserDefaults (written, not yet compiled)
+  src/androidMain/         MainActivity, SoundPool/AudioTrack AudioEngine, SharedPreferences, orientation,
+                           alarms for reminders, the Auto mode notification
+  src/iosMain/             MainViewController (hosts App()), AVAudioEngine AudioEngine, AVSpeechSynthesizer
+                           Voice, NSUserDefaults, local notifications for reminders, lock-screen controls
+iosApp/                    the Xcode project: SwiftUI shell, app icon, Info.plist; bundles samples/
   src/commonMain/composeResources/font/   Poppins and Baloo 2 (OFL); the staff's clef, sharp and flat
                                           outlines in StaffGlyphs.kt come from Bravura (OFL)
-samples/<piano|flute|guitar>/<midi>.m4a   per-note samples, bundled as Android assets
+samples/<piano|flute|guitar>/<midi>.m4a   per-note samples, bundled as Android assets and in the iOS app
 tools/build_hq_samples.py builds them from the raw recordings; tools/fetch_samples.sh fetches a GM fallback
 docs/SAMPLES.md           where the sounds come from and their licences
 ```
@@ -142,19 +165,23 @@ Versions (in `gradle/libs.versions.toml`): Kotlin 2.2.10, Compose Multiplatform 
 AGP 8.11.1, compile/target SDK 36, min SDK 26. There are no automated tests yet, and the
 release build type has no signing or minification set up.
 
-## Adding iOS later
+## Building (iOS)
 
-1. On a Mac with Xcode, set `eartrainer.ios=true` in `gradle.properties` (or pass
-   `-Peartrainer.ios=true`). That enables `iosArm64`, `iosSimulatorArm64` and `iosX64`
-   and builds the shared `ComposeApp` framework.
-2. Create an `iosApp` Xcode project (the KMP wizard at https://kmp.jetbrains.com generates
-   one) that embeds the framework and shows `ComposeUIViewController { App() }`.
-3. Add the `samples` folder to the Xcode target as a *folder reference* so
-   `samples/piano/60.m4a` is in the bundle.
-4. `src/iosMain` already has `Prefs` (NSUserDefaults), an `AVAudioPlayer`-based
-   `AudioEngine` and an `AVSpeechSynthesizer` `Voice`. They were written without compiling; expect small fixes. The synth on
-   iOS currently falls back to the piano sample until an `AVAudioEngine` source node is
-   added.
+Needs Xcode (with its license accepted and an iOS simulator installed) and the same JDK 21 as
+Android. iOS is on in `gradle.properties` (`eartrainer.ios=true`), which adds the `iosArm64` and
+`iosSimulatorArm64` targets and the static `ComposeApp` framework.
+
+Open `iosApp/iosApp.xcodeproj` in Xcode and press Run, or build from the command line:
+
+```bash
+cd iosApp && xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator -derivedDataPath build/dd ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+```
+
+The Xcode build's first phase runs `./gradlew :composeApp:embedAndSignAppleFrameworkForXcode`,
+which compiles the Kotlin code for the chosen device. To install on an iPhone or upload to the
+App Store, pick your Apple developer team under Signing & Capabilities. The app icon is
+`iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`, made from the same drawing as
+the Android launcher icon.
 
 ## Sounds
 
