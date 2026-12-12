@@ -19,8 +19,8 @@ bundled sounds and fonts keep their own licenses (listed under Sounds below and 
 
 ## What is in the app
 
-Version 1.1.5 (`com.notenoodle.app`, version code 7; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
-The iOS app has the same version (1.1.5, build 7).
+Version 1.1.6 (`com.notenoodle.app`, version code 8; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
+The iOS app has the same version (1.1.6, build 8).
 
 - **Home**: Interval training, Melodies, Auto mode, Piano and Settings (the candy cards), a small "?" button that opens
   Why intervals matter, a "Keep going" card
@@ -57,7 +57,7 @@ The iOS app has the same version (1.1.5, build 7).
   Everything else is under an **Advanced options** switch: the sound (Synth · Piano · Flute ·
   Guitar), the time (Infinite, or 2 to 60 minutes on a slider), how many times each note plays
   (1–5), random keys and octaves, and the voice. The Today card shows minutes practised, the daily
-  goal and the day streak; while it runs, a countdown shows the time left to today's goal. It opens on C major, Synth, with the key
+  goal (shared with interval training) and the day streak; while it runs, a countdown shows the time left to today's goal. It opens on C major, Synth, with the key
   note first. The app plays the scale once to set the key; then each play is the key note, the
   note by itself, and both together. You say to yourself what the note is, and after the last
   play, and a short pause, the phone's speech voice says the answer (as a note name, number or solfège) while the
@@ -69,15 +69,18 @@ The iOS app has the same version (1.1.5, build 7).
   interval with play, phase pills and the lit keyboard), and the booklet button on finished
   lessons to replay it.
 - **Question screen**: hear C and a second note (or the reverse), then both together; tap the
-  key, get the verdict and explanation, open the cheat sheet if stuck. A new question plays
+  key, get the verdict and explanation, open the cheat sheet if stuck. A bar under the header
+  shows the time left to today's goal (time counts while you're answering, not when idle). A new question plays
   itself a set number of times.
 - **Results**: score, results by interval, and one practice tip per finished lesson (12 in
   rotation).
 - **Piano**: all 88 keys in 8-key (portrait) or 15-key (landscape) windows, the mini 88-key
   slider, labels in C D E (the default) / 1 2 3 / Do Re Mi, and its own **Sound** picker:
   **Synth · Piano · Guitar**.
-- **Settings**: Light/Dark/Match phone (first), daily reminders for lessons and Auto mode (with a
-  daily Auto mode goal and "keep reminding me" up to every 10 hours), note names, label style, colored keys, auto-rotate
+- **Settings**: Light/Dark/Match phone (first), a **Daily goal** (5 minutes by
+  default; interval training and Auto mode both count toward it and the streak) with one daily
+  reminder and "keep reminding me" up to every 10 hours. The first launch asks whether to turn
+  the reminder on, note names, label style, colored keys, auto-rotate
   piano, volume, **Lesson sound** (Synth · Piano · Guitar), gap between notes, tune on hold,
   startup sound, startup/hold volume, questions per lesson, auto-play next question, default
   plays for a new question (1–5), unlock all, reset settings, reset progress, and About

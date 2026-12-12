@@ -134,18 +134,18 @@ class AppState(private val prefs: Prefs, engine: AudioEngine, scope: CoroutineSc
         ReminderAlarms.reschedule()
     }
 
-    /** Bumped whenever Auto mode time is logged, so the tracker re-reads. */
+    /** Bumped whenever practice time is logged, so the trackers re-read. */
     private var practiceVersion by mutableStateOf(0)
 
-    /** Seconds of Auto mode played on [day] (from [localDay]). */
-    fun autoSeconds(day: Long): Int {
+    /** Seconds of practice (Interval training and Auto mode) on [day] (from [localDay]). */
+    fun practiceSeconds(day: Long): Int {
         practiceVersion
-        return PracticeLog.autoSeconds(prefs, day)
+        return PracticeLog.seconds(prefs, day)
     }
 
-    fun addAutoTime(seconds: Int) {
+    fun addPracticeTime(seconds: Int) {
         if (seconds <= 0) return
-        PracticeLog.addAutoSeconds(prefs, seconds)
+        PracticeLog.addSeconds(prefs, seconds)
         practiceVersion++
     }
 

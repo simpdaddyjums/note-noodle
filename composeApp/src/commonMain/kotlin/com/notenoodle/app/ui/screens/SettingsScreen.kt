@@ -84,7 +84,7 @@ fun SettingsScreen(state: AppState) {
             }
         }
 
-        Section("Reminders", 2) { RemindersCard(state) }
+        Section("Daily goal", 2) { RemindersCard(state) }
 
         Section("Practice", 3) {
             Card {
@@ -219,48 +219,49 @@ fun SettingsScreen(state: AppState) {
     }
 }
 
-/** Daily lesson and Auto mode reminders, and the Auto mode goal that the Auto menu tracks. */
+/** The daily practice goal (Interval training and Auto mode both count) and the one daily reminder. */
 @Composable
 private fun RemindersCard(state: AppState) {
     val c = colors
     val r = state.reminders
     // Re-checked while the screen is open, so the warning goes once notifications are allowed.
     var allowed by remember { mutableStateOf(ReminderAlarms.notificationsAllowed()) }
-    LaunchedEffect(r.anyOn) { while (true) { allowed = ReminderAlarms.notificationsAllowed(); delay(1000) } }
-    fun turnOn(change: (Reminders) -> Reminders) {
-        state.updateReminders(change)
-        if (state.reminders.anyOn && !ReminderAlarms.notificationsAllowed()) ReminderAlarms.askForNotifications()
-    }
+    LaunchedEffect(r.on) { while (true) { allowed = ReminderAlarms.notificationsAllowed(); delay(1000) } }
     Card {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Daily Auto mode goal", style = Type.label())
+            Text("Minutes a day", style = Type.label())
             Dropdown(
-                (0..Reminders.MAX_GOAL step Reminders.GOAL_STEP).toList(), r.autoGoal, Reminders::goalLabel,
-                { v -> state.updateReminders { it.copy(autoGoal = v) } }, title = "Daily Auto mode goal",
+                (0..Reminders.MAX_GOAL step Reminders.GOAL_STEP).toList(), r.goal, Reminders::goalLabel,
+                { v -> state.updateReminders { it.copy(goal = v) } }, title = "Daily goal",
             )
-            val today = state.autoSeconds(localDay()) / 60
-            Swap(r.autoGoal > 0) { goal ->
+            val today = state.practiceSeconds(localDay()) / 60
+            Swap(r.goal > 0) { goal ->
                 Text(
-                    if (goal) "Auto mode keeps track of your time. Today: $today of ${r.autoGoal} minutes."
-                    else "Pick how many minutes of Auto mode you want each day. The Auto mode menu shows how you are doing.",
+                    if (goal) "Interval training and Auto mode both count. " +
+                        (if (today >= r.goal) "Today's goal is met: $today minutes so far." else "Today: $today of ${r.goal} minutes.")
+                    else "Pick how many minutes you want to practise each day. Interval training and Auto mode both count.",
                     style = Type.caption(), color = c.muted,
                 )
             }
         }
 
         SwitchRow(
-            "Auto mode reminder", r.autoOn, { turnOn { it.copy(autoOn = !it.autoOn) } },
-            if (r.autoGoal > 0) "Reminds you when you have not reached today's goal yet." else "A nudge once a day to do some Auto mode. It stays quiet on days you have already used it.",
+            "Daily reminder", r.on,
+            {
+                state.updateReminders { it.copy(on = !it.on) }
+                if (state.reminders.on && !ReminderAlarms.notificationsAllowed()) ReminderAlarms.askForNotifications()
+            },
+            if (r.goal > 0) "Reminds you when you have not reached today's goal yet." else "A nudge once a day. It stays quiet on days you have already practised.",
         )
-        Reveal(r.autoOn) {
+        Reveal(r.on) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TimeStepper("Remind me at", r.autoAt, { v -> state.updateReminders { it.copy(autoAt = v) } }, ::clockLabel)
-                Reveal(r.autoGoal > 0) {
+                TimeStepper("Remind me at", r.at, { v -> state.updateReminders { it.copy(at = v) } }, ::clockLabel)
+                Reveal(r.goal > 0) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Keep reminding me", style = Type.label())
-                        Dropdown(Reminders.EVERY, r.autoEvery, Reminders::everyLabel, { v -> state.updateReminders { it.copy(autoEvery = v) } }, title = "Keep reminding me")
+                        Dropdown(Reminders.EVERY, r.every, Reminders::everyLabel, { v -> state.updateReminders { it.copy(every = v) } }, title = "Keep reminding me")
                         Text(
-                            if (r.autoEvery > 0 && r.autoAt + r.autoEvery > r.nudgeUntil)
+                            if (r.every > 0 && r.at + r.every > r.nudgeUntil)
                                 "Reminders stop at ${clockLabel(r.nudgeUntil)}, so this gap leaves no time for a second one. Try an earlier time or a shorter gap."
                             else "Until you reach your goal for the day. Reminders stop at ${clockLabel(r.nudgeUntil)}.",
                             style = Type.caption(), color = c.muted,
@@ -270,15 +271,7 @@ private fun RemindersCard(state: AppState) {
             }
         }
 
-        SwitchRow(
-            "Lesson reminder", r.lessonsOn, { turnOn { it.copy(lessonsOn = !it.lessonsOn) } },
-            "A nudge once a day to do a lesson. It stays quiet on days you have already finished one.",
-        )
-        Reveal(r.lessonsOn) {
-            TimeStepper("Remind me at", r.lessonsAt, { v -> state.updateReminders { it.copy(lessonsAt = v) } }, ::clockLabel)
-        }
-
-        Reveal(r.anyOn && !allowed) {
+        Reveal(r.on && !allowed) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Notifications are off for Note Noodle, so reminders cannot show. Allow them here, or in your phone's settings.", style = Type.caption(), color = Brand.Coral)
                 PillButton("Allow notifications", Modifier.fillMaxWidth(), 44.dp, background = c.track) { ReminderAlarms.askForNotifications() }

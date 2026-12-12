@@ -12,35 +12,39 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import com.notenoodle.app.MainActivity
-import com.notenoodle.app.OpenRequest
 import com.notenoodle.app.R
 import com.notenoodle.app.model.PracticeLog
 import com.notenoodle.app.model.Reminders
 import java.util.Calendar
 
 /**
- * Reminders are windowed alarms (no special permission needed): each one comes within ten minutes
- * of its time, never early, so Android can batch it with other wake-ups to save battery. When one comes due, [ReminderReceiver] checks
- * whether the practice is already done today, posts the notification if not, and sets the next one.
+ * The daily reminder is a windowed alarm (no special permission needed): it comes within ten minutes
+ * of its time, never early, so Android can batch it with other wake-ups to save battery. When it comes
+ * due, [ReminderReceiver] checks whether today's goal is already met, posts the notification if not,
+ * and sets the next one.
  */
 actual object ReminderAlarms {
     private const val CHANNEL = "reminders"
-    internal const val LESSONS = "com.notenoodle.app.REMIND_LESSONS"
-    internal const val AUTO = "com.notenoodle.app.REMIND_AUTO"
-    private const val LESSONS_ID = 41
-    private const val AUTO_ID = 42
+    internal const val REMIND = "com.notenoodle.app.REMIND"
+    /** The separate lesson and Auto mode reminders from before 1.1.6, cancelled if still set. */
+    private val OLD = listOf("com.notenoodle.app.REMIND_LESSONS" to 41, "com.notenoodle.app.REMIND_AUTO" to 42)
+    private const val ID = 43
     internal const val EXTRA_OPEN = "open"
     private const val ASK_CODE = 7301
     private const val WINDOW_MS = 10 * 60_000L
 
     private val ctx: Context get() = AppContext.context
 
+    private fun doneToday(prefs: Prefs, r: Reminders): Boolean {
+        val today = localDay()
+        return r.done(PracticeLog.seconds(prefs, today), PracticeLog.practised(prefs, today))
+    }
+
     actual fun reschedule() {
         val prefs = Prefs()
         val r = Reminders.load(prefs)
-        val now = minuteOfDay()
-        set(LESSONS, LESSONS_ID, if (r.lessonsOn) r.lessonsDelay(now) else null)
-        set(AUTO, AUTO_ID, if (r.autoOn) r.autoDelay(now, r.autoDone(PracticeLog.autoSeconds(prefs, localDay()))) else null)
+        OLD.forEach { (action, code) -> set(action, code, null) }
+        set(REMIND, ID, if (r.on) r.delay(minuteOfDay(), doneToday(prefs, r)) else null)
     }
 
     actual fun notificationsAllowed(): Boolean {
@@ -54,27 +58,11 @@ actual object ReminderAlarms {
         if (Build.VERSION.SDK_INT >= 33 && a != null) a.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_CODE)
     }
 
-    /** A reminder came due: show it unless today's practice is already done, then set the next one. */
-    internal fun fire(action: String?) {
+    /** The reminder came due: show it unless today's goal is already met, then set the next one. */
+    internal fun fire() {
         val prefs = Prefs()
         val r = Reminders.load(prefs)
-        when (action) {
-            LESSONS -> if (r.lessonsOn && !PracticeLog.lessonToday(prefs)) {
-                notify(LESSONS_ID, "Time for a quick lesson?", "A few questions a day keeps your ear sharp.", OpenRequest.LESSONS)
-            }
-            AUTO -> if (r.autoOn) {
-                val secs = PracticeLog.autoSeconds(prefs, localDay())
-                if (!r.autoDone(secs)) {
-                    val mins = secs / 60
-                    val text = when {
-                        r.autoGoal == 0 -> "A few minutes of hands-free practice? Put it on and listen."
-                        mins == 0 -> "Today's goal is ${r.autoGoal} minutes. Put it on and listen."
-                        else -> "You've done $mins of ${r.autoGoal} minutes today. ${r.autoGoal - mins} to go."
-                    }
-                    notify(AUTO_ID, "Time for Auto mode", text, OpenRequest.AUTO)
-                }
-            }
-        }
+        if (r.on && !doneToday(prefs, r)) notify(ID, Reminders.TITLE, r.message(PracticeLog.seconds(prefs, localDay()) / 60))
         reschedule()
     }
 
@@ -92,17 +80,17 @@ actual object ReminderAlarms {
         am.setWindow(AlarmManager.RTC_WAKEUP, at.timeInMillis, WINDOW_MS, pi)
     }
 
-    private fun notify(id: Int, title: String, text: String, open: String) {
+    private fun notify(id: Int, title: String, text: String) {
         if (!notificationsAllowed()) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Practice reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "The daily lesson and Auto mode reminders you set in Settings"
+                description = "The daily practice reminder you set in Settings"
             },
         )
         val tap = PendingIntent.getActivity(
             ctx, id,
-            Intent(ctx, MainActivity::class.java).putExtra(EXTRA_OPEN, open)
+            Intent(ctx, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -120,11 +108,11 @@ actual object ReminderAlarms {
     private fun minuteOfDay(): Int = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
 }
 
-/** Reminders coming due, and the phone restarting or changing clocks (alarms are lost or move then). */
+/** The reminder coming due, and the phone restarting or changing clocks (alarms are lost or move then). */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ReminderAlarms.LESSONS, ReminderAlarms.AUTO -> ReminderAlarms.fire(intent.action)
+            ReminderAlarms.REMIND -> ReminderAlarms.fire()
             else -> ReminderAlarms.reschedule()
         }
     }

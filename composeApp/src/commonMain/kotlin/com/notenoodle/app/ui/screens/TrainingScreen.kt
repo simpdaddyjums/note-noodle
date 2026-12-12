@@ -16,9 +16,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -70,7 +72,11 @@ import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
 import com.notenoodle.app.ui.theme.onSolid
 import com.notenoodle.app.ui.theme.solidFor
+import com.notenoodle.app.platform.ReminderAlarms
+import com.notenoodle.app.platform.localDay
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeSource
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -106,7 +112,35 @@ fun TrainingScreen(state: AppState, key: LessonKey) {
     // one picked on the Piano screen always wins, so switching sounds applies to a resumed lesson too.
     val instC = if (mode.instruments) question.instrument else settings.instrument
     val instOther = if (mode.instruments) question.instrument2 else settings.instrument
-    fun play(times: Int = 1) = player.playPair(question.semis, mode.reverse, question.octave, instC, times = times, instrument2 = instOther)
+    // Practice time for the daily goal: counted while the lesson is open, but only up to two minutes
+    // after the last tap, so a lesson left open on the table doesn't keep counting.
+    var unloggedMs by remember { mutableLongStateOf(0L) }
+    var lastTouch by remember { mutableStateOf(TimeSource.Monotonic.markNow()) }
+    LaunchedEffect(picked, qIndex) { lastTouch = TimeSource.Monotonic.markNow() }
+    fun logTime(all: Boolean) {
+        val secs = (unloggedMs / 1000).toInt()
+        if (secs <= 0 || (!all && secs < LOG_EVERY_S)) return
+        state.addPracticeTime(secs)
+        unloggedMs -= secs * 1000L
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1000)
+            if (lastTouch.elapsedNow() < IDLE_LIMIT) unloggedMs += 1000
+            logTime(all = false)
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            logTime(all = true)
+            ReminderAlarms.reschedule()   // today's goal may be met now, so no more reminders today
+        }
+    }
+
+    fun play(times: Int = 1) {
+        lastTouch = TimeSource.Monotonic.markNow()
+        player.playPair(question.semis, mode.reverse, question.octave, instC, times = times, instrument2 = instOther)
+    }
 
     LaunchedEffect(qIndex, settings.instrument) {
         player.preload(instC); if (instOther != instC) player.preload(instOther)
@@ -125,7 +159,8 @@ fun TrainingScreen(state: AppState, key: LessonKey) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val tight = maxHeight < 760.dp
     // header + prompt + pair card + feedback card + gaps come to roughly 520dp; the keys take the rest
-    val keyH = (maxHeight - 520.dp).coerceIn(140.dp, 210.dp)
+    val goalSecs = state.reminders.goal * 60
+    val keyH = (maxHeight - 520.dp - (if (goalSecs > 0) 40.dp else 0.dp)).coerceIn(140.dp, 210.dp)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(if (tight) 12.dp else 18.dp),
@@ -137,6 +172,8 @@ fun TrainingScreen(state: AppState, key: LessonKey) {
             Text("${qIndex + 1}/${session.total}", style = Type.label())
             CheatSheetButton { player.stop(); sheet = true }
         }
+        // the same goal bar as Auto mode: lessons and Auto mode both count toward the daily goal
+        if (goalSecs > 0) TrainingGoal(state, goalSecs) { unloggedMs }
 
         key(qIndex) { Column(Modifier.bounceIn(1), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("${cat.title} · Lesson ${lesson.num} · ${Lessons.shortTitle(lesson)}", style = Type.caption(), color = c.muted)
@@ -274,3 +311,15 @@ fun TrainingScreen(state: AppState, key: LessonKey) {
 }
 
 private data class NoteDisc(val text: String, val name: String, val bg: Color, val fg: Color, val dashed: Boolean)
+
+/** Seconds a lesson builds up before they're saved toward the daily goal. */
+private const val LOG_EVERY_S = 10
+/** A lesson stops counting toward the goal this long after the last tap. */
+private val IDLE_LIMIT = 2.minutes
+
+/** The goal bar, reading the unsaved seconds itself so only it redraws every second. */
+@Composable
+private fun TrainingGoal(state: AppState, goalSecs: Int, unloggedMs: () -> Long) {
+    val today = remember { localDay() }
+    GoalStrip(state.practiceSeconds(today) + (unloggedMs() / 1000).toInt(), goalSecs, Modifier.bounceIn(0))
+}

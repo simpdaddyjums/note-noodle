@@ -1,6 +1,5 @@
 package com.notenoodle.app.platform
 
-import com.notenoodle.app.OpenRequest
 import com.notenoodle.app.model.PracticeLog
 import com.notenoodle.app.model.Reminders
 import platform.Foundation.NSCalendar
@@ -32,8 +31,8 @@ import platform.darwin.dispatch_get_main_queue
 
 /**
  * iOS can't run app code when a reminder comes due, so instead of one alarm at a time (as on Android)
- * the next week of reminders is queued as local notifications, leaving out any that today's practice
- * has already made unnecessary. The queue is rebuilt whenever the app opens, a setting changes or
+ * the next week of daily reminders is queued as local notifications, leaving out today's once its
+ * goal is met. The queue is rebuilt whenever the app opens, a setting changes or
  * some practice is done.
  */
 actual object ReminderAlarms {
@@ -47,15 +46,13 @@ actual object ReminderAlarms {
     private var allowed = true
     private var undecided = true
 
-    /** Opens the right screen when a reminder is tapped, and shows reminders while the app is open too. */
+    /** Shows reminders while the app is open too; opening one opens the app. */
     private val listener = object : NSObject(), UNUserNotificationCenterDelegateProtocol {
         override fun userNotificationCenter(
             center: UNUserNotificationCenter,
             didReceiveNotificationResponse: UNNotificationResponse,
             withCompletionHandler: () -> Unit,
         ) {
-            val open = didReceiveNotificationResponse.notification.request.content.userInfo["open"] as? String
-            dispatch_async(dispatch_get_main_queue()) { if (open != null) OpenRequest.target = open }
             withCompletionHandler()
         }
 
@@ -99,7 +96,7 @@ actual object ReminderAlarms {
 
     actual fun reschedule() {
         val r = Reminders.load(Prefs())
-        if (r.anyOn && undecided) askForNotifications() else queue()
+        if (r.on && undecided) askForNotifications() else queue()
     }
 
     private fun queue() {
@@ -112,47 +109,32 @@ actual object ReminderAlarms {
         }
     }
 
-    private class Planned(val id: String, val inSeconds: Long, val title: String, val text: String, val open: String)
-
     private fun add(r: Reminders, prefs: Prefs) {
-        if (!r.anyOn) return
+        if (!r.on) return
         val cal = NSCalendar.currentCalendar
         val now = NSDate()
         val nowSec = cal.component(NSCalendarUnitHour, now) * 3600 + cal.component(NSCalendarUnitMinute, now) * 60 + cal.component(NSCalendarUnitSecond, now)
-        val lessonDone = PracticeLog.lessonToday(prefs)
-        val autoSecs = PracticeLog.autoSeconds(prefs, localDay())
-        val autoDone = r.autoDone(autoSecs)
-        val plan = ArrayList<Planned>()
-        fun at(day: Int, minute: Int) = day * 86_400L + minute * 60L - nowSec
-        for (day in 0 until DAYS) {
-            if (r.lessonsOn && !(day == 0 && lessonDone)) {
-                plan += Planned("${PREFIX}lessons.$day", at(day, r.lessonsAt), "Time for a quick lesson?", "A few questions a day keeps your ear sharp.", OpenRequest.LESSONS)
-            }
-            if (r.autoOn && !(day == 0 && autoDone)) {
-                val times = buildList {
-                    add(r.autoAt)
-                    if (r.nudging) { var t = r.autoAt + r.autoEvery; while (t <= r.nudgeUntil) { add(t); t += r.autoEvery } }
-                }
-                times.forEachIndexed { i, minute ->
-                    val mins = if (day == 0) autoSecs / 60 else 0
-                    val text = when {
-                        r.autoGoal == 0 -> "A few minutes of hands-free practice? Put it on and listen."
-                        mins == 0 -> "Today's goal is ${r.autoGoal} minutes. Put it on and listen."
-                        else -> "You've done $mins of ${r.autoGoal} minutes today. ${r.autoGoal - mins} to go."
-                    }
-                    plan += Planned("${PREFIX}auto.$day.$i", at(day, minute), "Time for Auto mode", text, OpenRequest.AUTO)
-                }
+        val today = localDay()
+        val secsToday = PracticeLog.seconds(prefs, today)
+        val doneToday = r.done(secsToday, PracticeLog.practised(prefs, today))
+        val times = buildList {
+            add(r.at)
+            if (r.nudging) { var t = r.at + r.every; while (t <= r.nudgeUntil) { add(t); t += r.every } }
+        }
+        // (id, seconds from now, text) for the next week, leaving out today's once its goal is met
+        val plan = (0 until DAYS).filterNot { it == 0 && doneToday }.flatMap { day ->
+            times.mapIndexed { i, minute ->
+                Triple("$PREFIX$day.$i", day * 86_400L + minute * 60L - nowSec, r.message(if (day == 0) secsToday / 60 else 0))
             }
         }
-        plan.filter { it.inSeconds > 0 }.sortedBy { it.inSeconds }.take(MAX_PENDING).forEach { p ->
+        plan.filter { it.second > 0 }.sortedBy { it.second }.take(MAX_PENDING).forEach { (id, inSeconds, text) ->
             val content = UNMutableNotificationContent().apply {
-                setTitle(p.title)
-                setBody(p.text)
+                setTitle(Reminders.TITLE)
+                setBody(text)
                 setSound(UNNotificationSound.defaultSound)
-                setUserInfo(mapOf("open" to p.open))
             }
-            val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(p.inSeconds.toDouble(), repeats = false)
-            center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(p.id, content, trigger), withCompletionHandler = null)
+            val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(inSeconds.toDouble(), repeats = false)
+            center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(id, content, trigger), withCompletionHandler = null)
         }
     }
 }

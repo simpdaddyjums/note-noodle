@@ -130,7 +130,6 @@ private fun sliderColors() = colors.let { c ->
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AutoScreen(state: AppState) {
-    var introDone by remember { mutableStateOf(state.hasSeen("tutAuto")) }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         AutoScreenBody(state)
         TutorialPopup(
@@ -141,33 +140,13 @@ fun AutoScreen(state: AppState) {
                 "Don't worry if some of these options don't mean much yet. The defaults work well, and they pick up right where the first lesson level, C major, leaves off. Change anything you like: nothing here can break.",
             ),
             Brand.Mint,
-            onClose = { introDone = true },
         ) { fg -> PlayIcon(fg, 30.dp) }
-        // Straight after the first-time card: reminders are off unless you ask for them.
-        if (introDone) {
-            TutorialPopup(
-                state, "askAutoReminders", "Want a daily reminder?",
-                listOf(
-                    "Note Noodle can nudge you each day to put Auto mode on. Reminders are off unless you turn them on.",
-                    "Yes sets one for 6:00 pm. You can change the time, set a daily goal (the Today card at the top tracks it), add a lesson reminder or turn them all off any time in Settings, under Reminders.",
-                ),
-                Brand.Sunshine,
-                button = "Yes, remind me",
-                secondary = "No thanks",
-                onClose = { yes ->
-                    if (yes) {
-                        state.updateReminders { it.copy(autoOn = true) }
-                        ReminderAlarms.askForNotifications()
-                    }
-                },
-            ) { fg -> BellIcon(fg, 30.dp) }
-        }
     }
 }
 
 /** A small bell for the reminder question. */
 @Composable
-private fun BellIcon(color: Color, size: Dp) {
+fun BellIcon(color: Color, size: Dp) {
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
         val w = this.size.width; val h = this.size.height
         val body = androidx.compose.ui.graphics.Path().apply {
@@ -456,9 +435,9 @@ private const val UNISON_ODDS = 50
 @Composable
 private fun PracticeTracker(state: AppState) {
     val c = colors
-    val goal = state.reminders.autoGoal
+    val goal = state.reminders.goal
     val today = remember { localDay() }
-    val week = (6 downTo 0).map { back -> today - back to state.autoSeconds(today - back) / 60 }
+    val week = (6 downTo 0).map { back -> today - back to state.practiceSeconds(today - back) / 60 }
     val mins = week.last().second
     val met = goal > 0 && mins >= goal
     Card(gap = 12.dp) {
@@ -589,7 +568,7 @@ fun AutoRunScreen(state: AppState) {
     fun logTime(all: Boolean) {
         val secs = (unloggedMs / 1000).toInt()
         if (secs <= 0 || (!all && secs < LOG_EVERY_S)) return
-        state.addAutoTime(secs)
+        state.addPracticeTime(secs)
         unloggedMs -= secs * 1000L
     }
 
@@ -731,11 +710,11 @@ fun AutoRunScreen(state: AppState) {
             }
         }
 
-        // How far today's Auto mode time is from the daily goal, counting this session as it plays.
-        val goalSecs = state.reminders.autoGoal * 60
+        // How far today's practice is from the daily goal, counting this session as it plays.
+        val goalSecs = state.reminders.goal * 60
         if (goalSecs > 0) {
             val today = remember { localDay() }
-            val doneSecs = state.autoSeconds(today) + (unloggedMs / 1000).toInt()
+            val doneSecs = state.practiceSeconds(today) + (unloggedMs / 1000).toInt()
             GoalStrip(doneSecs, goalSecs, Modifier.bounceIn(1))
         }
 
@@ -804,9 +783,9 @@ fun AutoRunScreen(state: AppState) {
     }
 }
 
-/** A slim bar under the session header: the time left to today's goal, or that it's been met. */
+/** A slim bar under a session's header: the time left to today's goal, or that it's been met. */
 @Composable
-private fun GoalStrip(doneSecs: Int, goalSecs: Int, modifier: Modifier = Modifier) {
+fun GoalStrip(doneSecs: Int, goalSecs: Int, modifier: Modifier = Modifier) {
     val c = colors
     val met = doneSecs >= goalSecs
     val fill by animateFloatAsState((doneSecs.toFloat() / goalSecs).coerceIn(0f, 1f), tween(400), label = "goal")
@@ -816,7 +795,7 @@ private fun GoalStrip(doneSecs: Int, goalSecs: Int, modifier: Modifier = Modifie
                 if (met) "Today's goal is met" else "${clock((goalSecs - doneSecs) * 1000L)} to today's goal",
                 style = Type.label(), color = c.head, modifier = Modifier.weight(1f),
             )
-            Text("${doneSecs / 60} of ${goalSecs / 60} min", style = Type.caption(), color = c.muted)
+            Text(if (met) "${doneSecs / 60} min today" else "${doneSecs / 60} of ${goalSecs / 60} min", style = Type.caption(), color = c.muted)
         }
         ProgressBar(fill, 8.dp, if (met) Brand.Mint else Brand.Sunshine, track = c.surface)
     }

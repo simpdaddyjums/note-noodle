@@ -59,6 +59,8 @@ import com.notenoodle.app.model.MIDDLE_C
 import com.notenoodle.app.model.SEMIS
 import com.notenoodle.app.ui.components.HOLD_MS
 import com.notenoodle.app.ui.components.StreakFlame
+import com.notenoodle.app.platform.ReminderAlarms
+import com.notenoodle.app.ui.components.TutorialPopup
 import com.notenoodle.app.ui.components.LocalSparkles
 import com.notenoodle.app.ui.components.LocalTapSound
 import com.notenoodle.app.ui.components.NoodleWaves
@@ -200,17 +202,52 @@ fun HomeScreen(state: AppState) {
                 Box(Modifier.enter(7)) { NavCard("Settings", Brand.Lilac, cardH, cardText, { state.push(Screen.Settings) }) { GearIcon() } }
             }
         }
+        ReminderQuestion(state)
     }
 }
+
+/**
+ * On first launch, once Home has bounced in: would you like a daily reminder? Off unless you say yes.
+ * (Anyone who answered the old Auto mode version isn't asked again; both are in TUTORIAL_KEYS, so a reset clears both.)
+ */
+@Composable
+private fun ReminderQuestion(state: AppState) {
+    if (state.hasSeen("askAutoReminders")) return
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(ASK_AFTER_MS); ready = true }
+    if (!ready) return
+    TutorialPopup(
+        state, "askReminders", "Want a daily reminder?",
+        listOf(
+            "Note Noodle can nudge you each day to practise. A few minutes of interval training or Auto mode is all it takes, and both count toward your daily goal and your streak.",
+            "Yes sets one for 6:00 pm with a 5-minute goal. You can change the time and the goal, or turn it off, any time in Settings.",
+        ),
+        Brand.Sunshine,
+        button = "Yes, remind me",
+        secondary = "No thanks",
+        onClose = { yes ->
+            if (yes) {
+                state.updateReminders { it.copy(on = true) }
+                ReminderAlarms.askForNotifications()
+            }
+        },
+    ) { fg -> BellIcon(fg, 30.dp) }
+}
+
+/** Long enough for Home's opening bounce to finish first. */
+private const val ASK_AFTER_MS = 2200L
 
 
 /** The logo and name, with the "?" (why intervals matter) and About me buttons on the right. */
 @Composable
 private fun BrandRow(state: AppState, logo: Float, buttons: Modifier) {
     val c = colors
+    // On narrower phones (most iPhones) the name is a little smaller so "About me" still fits beside the flame.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val narrow = maxWidth < NARROW_ROW
     Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TwistLogo(logo, 40.dp)
-        Text("Note Noodle", style = Type.heading(20, 28), color = c.head, maxLines = 1, softWrap = false, modifier = Modifier.graphicsLayer { alpha = ((logo - 0.5f) * 2f).coerceIn(0f, 1f) })
+        Text("Note Noodle", style = if (narrow) Type.heading(18, 26) else Type.heading(20, 28), color = c.head, maxLines = 1, softWrap = false, modifier = Modifier.graphicsLayer { alpha = ((logo - 0.5f) * 2f).coerceIn(0f, 1f) })
         Box(Modifier.weight(1f))
         Row(buttons, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             // the day streak: a flame the size of the "?" button, shown once there has been any practice
@@ -232,7 +269,11 @@ private fun BrandRow(state: AppState, logo: Float, buttons: Modifier) {
                 leading = { HeartGlyph(Brand.Coral) }, horizontalPadding = 10.dp) { state.push(Screen.AboutMe) }
         }
     }
+    }
 }
+
+/** Below this width the top row's name shrinks a little. */
+private val NARROW_ROW = 368.dp
 
 /** The hero keyboard's eight bars, C to C. */
 private val HERO_BARS = listOf(Brand.Coral, Brand.Sunshine, Brand.Mint, Brand.Sky, Brand.Lilac, Brand.Orange, Brand.Pink, Brand.Coral)

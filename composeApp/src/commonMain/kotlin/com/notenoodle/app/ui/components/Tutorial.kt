@@ -31,7 +31,7 @@ import com.notenoodle.app.ui.theme.Type
 import com.notenoodle.app.ui.theme.colors
 
 /** Every first-time notice's key, so Settings can bring them all back. */
-val TUTORIAL_KEYS = listOf("intervalsIntro", "takeYourTime", "replayHint", "tutPiano", "tutAuto", "askAutoReminders", "tutMelodies", "tutMelodyPlay", "helpButton", "lessonsButton")
+val TUTORIAL_KEYS = listOf("intervalsIntro", "takeYourTime", "replayHint", "tutPiano", "tutAuto", "askReminders", "askAutoReminders", "tutMelodies", "tutMelodyPlay", "helpButton", "lessonsButton")
 
 /**
  * A short "what is this" card shown the first time a screen opens. [key] is remembered once it is dismissed;
