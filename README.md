@@ -18,7 +18,7 @@ bundled sounds and fonts keep their own licenses (listed under Sounds below and 
 
 ## What is in the app
 
-Version 1.1.3 (`com.notenoodle.app`, version code 5; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
+Version 1.1.4 (`com.notenoodle.app`, version code 6; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
 
 - **Home**: Interval training, Melodies, Auto mode, Piano and Settings (the candy cards), a small "?" button that opens
   Why intervals matter, a "Keep going" card
@@ -54,12 +54,11 @@ Version 1.1.3 (`com.notenoodle.app`, version code 5; the app id and the Kotlin p
   slider) and how many times each note plays (1–5). It opens on C major, Synth, with the key
   note first. The app plays the scale once to set the key; then each play is the key note, the
   note by itself, and both together. You say to yourself what the note is, and after the last
-  play, and a short pause, a calm recorded voice says the answer (as a note name, number or solfège) while the
+  play, and a short pause, the phone's speech voice says the answer (as a note name, number or solfège) while the
   circle animates to the answer. When you end it or the timer runs out you give yourself one
   to five stars; every session is saved, and the menu shows the history for the key and scale
   picked. The **About** button on the menu explains all of this. The screen stays on during a
-  session. The voice is 209 bundled clips (`samples/voice/`, see `docs/SAMPLES.md`); the
-  phone's text-to-speech is only a fallback if they are missing.
+  session.
 - **Lesson intro**: first-time tutorial (the new idea for a harder lesson → one page per
   interval with play, phase pills and the lit keyboard), and the booklet button on finished
   lessons to replay it.
@@ -116,7 +115,6 @@ composeApp/
   src/commonMain/composeResources/font/   Poppins and Baloo 2 (OFL); the staff's clef, sharp and flat
                                           outlines in StaffGlyphs.kt come from Bravura (OFL)
 samples/<piano|flute|guitar>/<midi>.m4a   per-note samples, bundled as Android assets
-samples/voice/<clip>.m4a                  Auto mode's spoken answers (tools/build_voice.py)
 tools/build_hq_samples.py builds them from the raw recordings; tools/fetch_samples.sh fetches a GM fallback
 docs/SAMPLES.md           where the sounds come from and their licences
 ```

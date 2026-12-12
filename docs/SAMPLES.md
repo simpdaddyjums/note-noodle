@@ -76,37 +76,10 @@ The About me page loops "Noodle Lullaby", an original eight-bar tune written for
 
 ## Auto mode's voice
 
-The calm voice in Auto mode is 209 short clips in `samples/voice/` (about 3 MB), bundled like the
-instrument samples: the twelve scale degrees ("one", "flat three"), the twelve solfège syllables,
-17 note names ("E-flat", "F-sharp") and one "key and scale" title for each of the 12 × 14
-combinations ("E-flat blues"). The answer style picked in the app decides which set is used.
-
-| What | Source | Licence |
-|---|---|---|
-| Voice model | Kokoro-82M, voice `af_heart` — https://huggingface.co/hexgrad/Kokoro-82M | Apache 2.0 |
-| Engine that made the clips | `kokoro` and `misaki` on PyPI — https://github.com/hexgrad/kokoro | Apache 2.0; it only runs on the Mac to make the clips and is not part of the app |
-
-The clips are credited in Settings → About. It is a synthetic voice, not a person recorded for this
-app. It replaced an older Piper voice (LJ Speech) in December 2026 because single letters such as
-"C" and "E" sounded robotic and "E" was easy to mishear as "B". Free recordings of real people were
-looked at too (Wiktionary/Lingua Libre words, LibriVox readings), but none covers every word in one
-voice.
-
-Rebuild the clips (Python 3.10 to 3.12; the model, about 315 MB, downloads on the first run):
-
-```bash
-python3.12 -m venv venv && venv/bin/pip install kokoro soundfile "misaki[en]"
-venv/bin/python -m spacy download en_core_web_sm
-venv/bin/python tools/build_voice.py samples/voice
-```
-
-`tools/build_voice.py` slows the voice a little (speed 0.92), trims the silence, levels every clip
-to the same peak, and encodes AAC with `afconvert`. A bare "A" is pinned to the letter's sound
-(otherwise it is read as the article). Kokoro voices "Do" as "doo", so the solfège is written
-by sound ("doe", "ray", "Mi"...). If a clip sounds wrong, change its text in the script and rerun
-just that clip: `venv/bin/python tools/build_voice.py samples/voice note_e`.
-
-If `samples/voice/` is empty the app falls back to the phone's own text-to-speech.
+Auto mode speaks the answers with the phone's own text-to-speech voice (Android's speech engine,
+iOS's AVSpeechSynthesizer), so no voice recordings are bundled. On Android each phrase is rendered
+to a file once and played by the app, so it keeps playing with the screen off. Solfège is
+spelled the way it sounds ("doh", "ray", "mee"...) so the engine doesn't misread it.
 
 ## Melody tunes
 

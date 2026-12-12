@@ -422,7 +422,7 @@ fun AutoAboutScreen(state: AppState) {
                     "Turn Play the key note first off to hear each note on its own, with nothing to measure it against.")
             AboutCard(5, "The voice",
                 "It can say numbers (one, flat three), note names (E flat) or solfège (Do, Me). " +
-                    "The words are recorded into the app, so it sounds the same on every phone and works offline. The answer always shows on the screen as well.")
+                    "It uses your phone's own speech voice. The answer always shows on the screen as well.")
             Row(
                 Modifier.fillMaxWidth().bounceIn(6).clip(RoundedCornerShape(24.dp)).background(Brand.Sunshine).padding(20.dp),
             ) {
@@ -649,7 +649,7 @@ fun AutoRunScreen(state: AppState) {
         /** Says the key and scale and plays the scale once, so the ear knows the key. */
         suspend fun introduceKey() {
             stage = AutoStage.KEY
-            voice.say(keyCfg.titleClip, keyCfg.spokenTitle, state.settings.volumeFraction); hold(300)
+            voice.say(keyCfg.spokenTitle, state.settings.volumeFraction); hold(300)
             for (m in keyCfg.notes()) { player.noteLit(cfg.instrument, m, 420); hold(480) }
             hold(1500)
         }
@@ -665,7 +665,7 @@ fun AutoRunScreen(state: AppState) {
             }
             notesInKey++
             if (cfg.randomEachNote && cfg.announceKey && voice.available) {
-                voice.say(keyCfg.titleClip, keyCfg.spokenTitle, state.settings.volumeFraction); hold(300)
+                voice.say(keyCfg.spokenTitle, state.settings.volumeFraction); hold(300)
             }
             // The key note itself (the very same pitch, played twice) only comes up about one time in fifty.
             val root = keyCfg.root
@@ -698,7 +698,7 @@ fun AutoRunScreen(state: AppState) {
             hold(1500)                                              // thinking time before the answer
             stage = AutoStage.ANSWER
             count++
-            if (voice.available) voice.say(keyCfg.clip(m, state.settings.labelMode), keyCfg.spoken(m, state.settings.labelMode), state.settings.volumeFraction) else hold(1000)
+            if (voice.available) voice.say(keyCfg.spoken(m, state.settings.labelMode), state.settings.volumeFraction) else hold(1000)
             hold(2000)
         }
         end()

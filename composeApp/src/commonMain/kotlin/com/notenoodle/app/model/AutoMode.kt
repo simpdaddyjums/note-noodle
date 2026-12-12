@@ -123,16 +123,6 @@ data class AutoConfig(
         LabelMode.NOTES -> speakable(noteName(midi))
     }
 
-    /** The recorded clip for a note's answer: `deg_3`, `sol_3` or `note_eb` (see tools/build_voice.py). */
-    fun clip(midi: Int, mode: LabelMode): String = when (mode) {
-        LabelMode.NUMBERS -> "deg_${(midi - root).mod(12)}"
-        LabelMode.SOLFEGE -> "sol_${(midi - root).mod(12)}"
-        LabelMode.NOTES -> "note_" + noteName(midi).lowercase().replace("♯", "s").replace("♭", "b")
-    }
-
-    /** The recorded clip that announces the key and scale. */
-    val titleClip: String get() = "title_${key}_${scale.id}"
-
     val spokenTitle: String get() = speakable(KEY_NAMES[key]) + " " + scale.label.lowercase()
 
     private fun speakable(name: String): String = name.replace("♯", "-sharp").replace("♭", "-flat")

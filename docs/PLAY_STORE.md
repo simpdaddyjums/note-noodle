@@ -1,6 +1,6 @@
 # Releasing Note Noodle on Google Play
 
-Version 1.1.3 (version code 5), app id and Kotlin package `com.notenoodle.app`, target SDK 36, min SDK 26.
+Version 1.1.4 (version code 6), app id and Kotlin package `com.notenoodle.app`, target SDK 36, min SDK 26.
 The release build is shrunk with R8 (about 8 MB instead of 18 MB) and was clicked through on
 the emulator on 2026-12-05 with no crashes.
 
@@ -75,7 +75,7 @@ To test a release build on a device without the upload key:
 ## Credits that must stay in the app
 
 Settings → About lists the sound credits. The Salamander piano samples are CC BY 3.0 and need
-that credit; the Auto mode voice is made with Kokoro (Apache 2.0); the rest (VSCO flute, FreePats
+that credit; the Auto mode voice is the phone's own text-to-speech; the rest (VSCO flute, FreePats
 guitar, the tunes) are public domain or CC0, and Poppins, Baloo 2 and the Bravura music symbols are under the SIL Open Font License (`docs/POPPINS-OFL.txt`,
 `docs/BALOO2-OFL.txt`, `docs/BRAVURA-OFL.txt`).
 See `docs/SAMPLES.md`.

@@ -18,8 +18,8 @@ actual class Voice actual constructor() {
 
     actual val available: Boolean get() = true
 
-    /** Still speaks [text] with the system voice; playing the bundled [clip] is to do when iOS is built. */
-    actual fun speak(clip: String, text: String, volume: Float, onDone: () -> Unit) {
+    /** Speaks [text] with the system voice. */
+    actual fun speak(text: String, volume: Float, onDone: () -> Unit) {
         val u = AVSpeechUtterance.speechUtteranceWithString(text)
         u.rate = 0.42f
         u.pitchMultiplier = 0.9f

@@ -209,7 +209,7 @@ fun SettingsScreen(state: AppState) {
                 Text("Note Noodle: Interval Ear Training", style = Type.cardTitle(), color = c.head)
                 Text("Sounds", style = Type.label())
                 Text(
-                    "Piano: Salamander Grand Piano by Alexander Holm (CC BY 3.0). Flute: VSCO 2 Community Edition by Versilian Studios (CC0). Guitar: Spanish Classical Guitar from the FreePats project (CC0). Synth is generated in the app. Auto mode voice: made with Kokoro by hexgrad (Apache 2.0). Melodies: public-domain tunes. Fonts: Poppins and Baloo 2 (SIL Open Font License). Clef, sharp and flat shapes: Bravura by Steinberg (SIL Open Font License).",
+                    "Piano: Salamander Grand Piano by Alexander Holm (CC BY 3.0). Flute: VSCO 2 Community Edition by Versilian Studios (CC0). Guitar: Spanish Classical Guitar from the FreePats project (CC0). Synth is generated in the app. Melodies: public-domain tunes. Fonts: Poppins and Baloo 2 (SIL Open Font License). Clef, sharp and flat shapes: Bravura by Steinberg (SIL Open Font License).",
                     style = Type.caption(), color = c.muted,
                 )
             }
