@@ -19,8 +19,8 @@ bundled sounds and fonts keep their own licenses (listed under Sounds below and 
 
 ## What is in the app
 
-Version 1.1.4 (`com.notenoodle.app`, version code 6; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
-The iOS app has the same version (1.1.4, build 6).
+Version 1.1.5 (`com.notenoodle.app`, version code 7; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
+The iOS app has the same version (1.1.5, build 7).
 
 - **Home**: Interval training, Melodies, Auto mode, Piano and Settings (the candy cards), a small "?" button that opens
   Why intervals matter, a "Keep going" card

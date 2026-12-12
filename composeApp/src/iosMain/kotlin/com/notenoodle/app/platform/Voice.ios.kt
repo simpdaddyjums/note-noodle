@@ -10,6 +10,13 @@ import platform.AVFAudio.AVSpeechUtterance
 import platform.AVFAudio.AVSpeechUtteranceDefaultSpeechRate
 import platform.darwin.NSObject
 
+/** The note letters spelled by sound: the iPhone reads a lone "C" as "capital C" and "A" as "uh". */
+private val LETTERS = mapOf("A" to "ay", "B" to "bee", "C" to "see", "D" to "dee", "E" to "ee", "F" to "eff", "G" to "gee")
+private val LETTER = Regex("\\b([A-G])\\b")
+
+/** "E-flat major" -> "ee flat major". */
+internal fun sayable(text: String): String = LETTER.replace(text) { LETTERS.getValue(it.value) }.replace("-", " ")
+
 /** Says the answers with the iPhone's own speech voice, and reports when it has really finished. */
 @OptIn(ExperimentalForeignApi::class)
 actual class Voice actual constructor() {
@@ -43,7 +50,7 @@ actual class Voice actual constructor() {
 
     actual fun speak(text: String, volume: Float, onDone: () -> Unit) {
         stop()
-        val u = AVSpeechUtterance.speechUtteranceWithString(text)
+        val u = AVSpeechUtterance.speechUtteranceWithString(sayable(text))
         u.voice = AVSpeechSynthesisVoice.voiceWithLanguage("en-US")
         // a little slower and lower than normal, like the Android voice
         u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9f
