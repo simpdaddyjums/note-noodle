@@ -3,19 +3,36 @@ package com.notenoodle.app.audio
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
 import platform.AVFAudio.AVSpeechBoundary
+import platform.AVFAudio.AVSpeechSynthesisIPANotationAttribute
 import platform.AVFAudio.AVSpeechSynthesisVoice
 import platform.AVFAudio.AVSpeechSynthesizer
 import platform.AVFAudio.AVSpeechSynthesizerDelegateProtocol
 import platform.AVFAudio.AVSpeechUtterance
 import platform.AVFAudio.AVSpeechUtteranceDefaultSpeechRate
+import platform.Foundation.NSAttributedString
+import platform.Foundation.NSMakeRange
+import platform.Foundation.NSMutableAttributedString
+import platform.Foundation.addAttribute
+import platform.Foundation.create
 import platform.darwin.NSObject
 
-/** The note letters spelled by sound: the iPhone reads a lone "C" as "capital C" and "A" as "uh". */
-private val LETTERS = mapOf("A" to "ay", "B" to "bee", "C" to "see", "D" to "dee", "E" to "ee", "F" to "eff", "G" to "gee")
-private val LETTER = Regex("\\b([A-G])\\b")
+/**
+ * How each note letter is said, in IPA. The iPhone reads a lone "C" as "capital C", "A" as the word
+ * "a", and respellings like "ay" as "eye", so each letter gets its exact pronunciation instead.
+ */
+private val LETTER_IPA = mapOf('A' to "eɪ", 'B' to "bi", 'C' to "si", 'D' to "di", 'E' to "i", 'F' to "ɛf", 'G' to "dʒi")
+private val LETTER = Regex("\\b[A-G]\\b")
 
-/** "E-flat major" -> "ee flat major". */
-internal fun sayable(text: String): String = LETTER.replace(text) { LETTERS.getValue(it.value) }.replace("-", " ")
+/** "E-flat major" said as "E flat major", with the E pronounced as the letter. */
+@OptIn(ExperimentalForeignApi::class)
+private fun sayable(text: String): NSAttributedString {
+    val plain = text.replace("-", " ")
+    val out = NSMutableAttributedString.create(string = plain)
+    LETTER.findAll(plain).forEach { m ->
+        out.addAttribute(AVSpeechSynthesisIPANotationAttribute, LETTER_IPA.getValue(m.value[0]), NSMakeRange(m.range.first.toULong(), 1u))
+    }
+    return out
+}
 
 /** Says the answers with the iPhone's own speech voice, and reports when it has really finished. */
 @OptIn(ExperimentalForeignApi::class)
@@ -50,7 +67,7 @@ actual class Voice actual constructor() {
 
     actual fun speak(text: String, volume: Float, onDone: () -> Unit) {
         stop()
-        val u = AVSpeechUtterance.speechUtteranceWithString(sayable(text))
+        val u = AVSpeechUtterance(attributedString = sayable(text))
         u.voice = AVSpeechSynthesisVoice.voiceWithLanguage("en-US")
         // a little slower and lower than normal, like the Android voice
         u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9f
