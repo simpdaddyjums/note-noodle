@@ -1,5 +1,6 @@
 package com.notenoodle.app.ui.screens
 
+import com.notenoodle.app.ui.components.scrim
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -156,9 +157,9 @@ fun LessonsScreen(state: AppState) {
     PinnedBack(scroll, Brand.Coral, "Back to home", title = "Interval training") { state.pop() }
     Leaving(intro) {
         // The very first time Interval training opens: what an interval is and why it matters, short.
-        Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(enabled = false) {}.padding(16.dp), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize().scrim().clickable(enabled = false) {}.padding(16.dp), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
             Column(
-                Modifier.popIn().fillMaxWidth().widthIn(max = 520.dp).heightIn(max = 640.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(c.surface)
+                Modifier.popIn().widthIn(max = 520.dp).fillMaxWidth().heightIn(max = 640.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(c.surface)
                     .verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -187,9 +188,9 @@ fun LessonsScreen(state: AppState) {
         }
     }
     Leaving(!intro && advice) {
-        Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(enabled = false) {}.padding(16.dp), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize().scrim().clickable(enabled = false) {}.padding(16.dp), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
             Column(
-                Modifier.popIn().fillMaxWidth().widthIn(max = 520.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(c.surface)
+                Modifier.popIn().widthIn(max = 520.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(c.surface)
                     .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -247,6 +248,8 @@ private fun LessonRow(state: AppState, lesson: Lesson, status: LessonStatus) {
                         Text("${s.answered}/${s.total}", style = Type.label(12, 16), color = c.muted)
                     }
                 }
+                // the tutorial again without losing your place; it leads back into the lesson where you were
+                RoundIconButton(c.track, "Replay the tutorial for ${lesson.title}", 44.dp, onClick = { state.push(Screen.Intro(key, firstTime = false)) }) { BookIcon(c.ink) }
                 RoundIconButton(c.track, "Restart ${lesson.title}", 44.dp, onClick = { state.openLesson(key, restart = true) }) { RestartIcon(c.ink, 20.dp) }
             }
             LessonStatus.NEXT -> {

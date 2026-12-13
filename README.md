@@ -4,8 +4,9 @@ An interval ear-training app for Android and iPhone. The icon is a pink and a sk
 twisting across a white tile, indigo where they overlap.
 
 Kotlin Multiplatform + Compose Multiplatform: every screen and all the logic live once in
-`commonMain` and ship on both. Android is released; the iOS app (`iosApp/`) builds and is being
-readied for the App Store.
+`commonMain` and ship on both. Android is released; the iOS app (`iosApp/`) runs stably on iPhone
+and iPad and is being readied for the App Store. Phones and tablets (Android tablets and iPad)
+are laid out for both orientations.
 
 ## License
 
@@ -19,8 +20,8 @@ bundled sounds and fonts keep their own licenses (listed under Sounds below and 
 
 ## What is in the app
 
-Version 1.1.6 (`com.notenoodle.app`, version code 8; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
-The iOS app has the same version (1.1.6, build 8).
+Version 1.2.0 (`com.notenoodle.app`, version code 9; the app id and the Kotlin package are the same). It builds, installs and runs on Android; see `docs/PLAY_STORE.md` for the Google Play release.
+The iOS app has the same version (1.2.0, build 9).
 
 - **Home**: Interval training, Melodies, Auto mode, Piano and Settings (the candy cards), a small "?" button that opens
   Why intervals matter, a "Keep going" card
@@ -66,17 +67,28 @@ The iOS app has the same version (1.1.6, build 8).
   picked. The **About** button on the menu explains all of this. The screen stays on during a
   session.
 - **Lesson intro**: first-time tutorial (the new idea for a harder lesson → one page per
-  interval with play, phase pills and the lit keyboard), and the booklet button on finished
-  lessons to replay it.
+  interval with play, phase pills and the lit keyboard), and the booklet button to replay it
+  at any time (on a started or finished lesson's card, and at the top of the question screen),
+  without losing your place in the lesson.
 - **Question screen**: hear C and a second note (or the reverse), then both together; tap the
   key, get the verdict and explanation, open the cheat sheet if stuck. A bar under the header
   shows the time left to today's goal (time counts while you're answering, not when idle). A new question plays
   itself a set number of times.
 - **Results**: score, results by interval, and one practice tip per finished lesson (12 in
   rotation).
-- **Piano**: all 88 keys in 8-key (portrait) or 15-key (landscape) windows, the mini 88-key
-  slider, labels in C D E (the default) / 1 2 3 / Do Re Mi, and its own **Sound** picker:
-  **Synth · Piano · Guitar**.
+- **Piano**: all 88 keys. Upright, two octaves stacked as two rows (one octave on a short
+  phone); sideways, a single row of up to 15 keys, fewer and bigger on a tall screen such as a
+  tablet so the keys always keep their shape. The mini 88-key slider, labels in C D E (the
+  default) / 1 2 3 / Do Re Mi, and its own **Sound** picker: **Synth · Piano · Guitar**.
+- **Computer and MIDI keyboards**: on every piano (lessons, the Home toy piano, Melodies and the
+  Piano screen) the home row of a hardware keyboard plays the white keys and the row above the
+  black keys, several at once; Space and Enter work the screen's main buttons. A MIDI keyboard
+  (USB or Bluetooth, Android and iOS) plays the same keys: notes outside the keys on screen are
+  moved by octaves onto them, and the Piano screen plays the exact pitch.
+- **Layout**: every screen fills phones and tablets, upright and sideways, without scrolling
+  the lesson, tune or Auto mode screens; the pianos keep the same proportions everywhere (lesson
+  keys about 0.6 as tall as wide, melody keys about 0.55), and written notes sit at the bottom
+  of their card.
 - **Settings**: Light/Dark/Match phone (first), a **Daily goal** (5 minutes by
   default; interval training and Auto mode both count toward it and the streak) with one daily
   reminder and "keep reminding me" up to every 10 hours. The first launch asks whether to turn
@@ -132,17 +144,19 @@ composeApp/
     platform/              Prefs, requestOrientation, openUrl, applySystemBars, keepScreenOn,
                            SessionControls (expect: Auto mode's notification-shade controls)
     ui/theme/              palette, light/dark colors, Poppins and Baloo 2 type scale
-    ui/components/         Keyboard, Controls (pills, switches, segmented control), CheatSheet,
+    ui/components/         Keyboard, HardwareKeys (computer and MIDI keyboard input), Fill (layouts that
+                           fill the screen), Controls (pills, switches, segmented control), CheatSheet,
                            Brand, Bubbles, Noodles (the Home oscilloscope), Sparkles, Motion,
                            Reveal (show/hide bounce), Staff + StaffGlyphs (notes on a music staff)
     ui/screens/            Home, Lessons, Intro, Training, Complete, Piano, Settings, About, AboutMe,
                            AutoScreens (menu, about, session, self-score),
                            MelodyScreens (levels list, tune screen with the try-it piano)
   src/androidMain/         MainActivity, SoundPool/AudioTrack AudioEngine, SharedPreferences, orientation,
-                           alarms for reminders, the Auto mode notification
+                           alarms for reminders, the Auto mode notification, MidiInput (MIDI keyboards)
   src/iosMain/             MainViewController (hosts App()), AVAudioEngine AudioEngine, AVSpeechSynthesizer
                            Voice, NSUserDefaults, local notifications for reminders, lock-screen controls
-iosApp/                    the Xcode project: SwiftUI shell, app icon, Info.plist; bundles samples/
+iosApp/                    the Xcode project: SwiftUI shell, MidiInput.swift (CoreMIDI keyboards), app icon,
+                           Info.plist; bundles samples/
   src/commonMain/composeResources/font/   Poppins and Baloo 2 (OFL); the staff's clef, sharp and flat
                                           outlines in StaffGlyphs.kt come from Bravura (OFL)
 samples/<piano|flute|guitar>/<midi>.m4a   per-note samples, bundled as Android assets and in the iOS app

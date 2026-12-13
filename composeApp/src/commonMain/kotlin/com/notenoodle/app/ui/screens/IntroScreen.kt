@@ -1,5 +1,6 @@
 package com.notenoodle.app.ui.screens
 
+import com.notenoodle.app.ui.components.scrim
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.unit.Dp
+import com.notenoodle.app.model.LabelMode
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -54,6 +60,7 @@ import com.notenoodle.app.model.semiNote
 import com.notenoodle.app.ui.components.Leaving
 import com.notenoodle.app.ui.components.BlackKey
 import com.notenoodle.app.ui.components.BookIcon
+import com.notenoodle.app.ui.components.SpareRoom
 import com.notenoodle.app.ui.components.Card
 import com.notenoodle.app.ui.components.CloseIcon
 import com.notenoodle.app.ui.components.Keyboard
@@ -161,11 +168,20 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        shortScreen = maxHeight < 720.dp
+        shortScreen = maxHeight < 720.dp && maxWidth <= maxHeight * 1.15f   // sideways, the words and keys sit side by side, so it all fits on one page
         val tight = maxHeight < 760.dp
         val keyH = (maxHeight * 0.16f).coerceIn(96.dp, 130.dp)
+        val wide = maxWidth > maxHeight * 1.15f
+        // A tablet or a phone never scrolls: each step fills the space between the header and the
+        // buttons. Only a very short screen keeps the compact column, which can scroll.
+        val roomy = wide || maxWidth > 500.dp || maxHeight >= 600.dp
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        // the upright interval pages' key height, grown into the spare room (see SpareRoom)
+        var introKeys by remember { mutableStateOf(120.dp) }
+        val fullW = maxWidth
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
+            Modifier.fillMaxSize().then(if (roomy) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(if (tight) 12.dp else 18.dp),
         ) {
             Row(Modifier.bounceIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -179,16 +195,21 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
             }
             Text("${cat.title} · Lesson ${lesson.num} · Before you start", style = Type.caption(), color = c.muted, modifier = Modifier.bounceIn(1))
 
-            key(stepIndex) { Box(Modifier.bounceIn(2)) { Column(verticalArrangement = Arrangement.spacedBy(if (tight) 12.dp else 18.dp)) {
+            key(stepIndex) { Box(Modifier.bounceIn(2).then(if (roomy) Modifier.weight(1f).fillMaxWidth() else Modifier)) { Column(
+                if (roomy) Modifier.fillMaxSize() else Modifier,
+                // the interval pages fill top to bottom (spare height shared between the parts); the
+                // text-only pages sit in the middle
+                verticalArrangement = when {
+                    !roomy -> Arrangement.spacedBy(if (tight) 12.dp else 18.dp)
+                    step is Step.Interval || step is Step.Intro -> com.notenoodle.app.ui.components.spreadOut(if (tight) 12.dp else 18.dp)
+                    else -> Arrangement.spacedBy(if (tight) 12.dp else 18.dp, Alignment.CenterVertically)
+                },
+            ) {
             when (step) {
-                Step.Intro -> Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Text("Meet the intervals", style = Type.title(), color = c.head)
-                    Text(
-                        if (lesson.fresh.isEmpty()) "Nothing new this time: these are intervals you already know, now side by side. You'll hear C, then a second note, then both notes together."
-                        else "You'll hear C, then a second note, then both notes together. Let's hear each one first.",
-                        style = Type.body(), color = c.muted,
-                    )
-                    TipCard("Focus on how the two notes sound together. Every interval has its own feel when the notes blend: smooth, hollow, bright or crunchy. That feel is easier to remember than the jump.")
+                Step.Intro -> SideOrStack(wide, roomy, fullW, Modifier.weight(1f, fill = false), keys = if (!roomy) null else ({ m, h ->
+                    val shown = lesson.fresh.ifEmpty { lesson.semis } + 0
+                    LitKeys(shown, labelMode, m, h)
+                }), under = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(if (review.isEmpty() || lesson.fresh.isEmpty()) "In this lesson" else "New in this lesson", style = Type.label())
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -200,8 +221,19 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
                             }
                         }
                     }
+                }) {
+                    Text("Meet the intervals", style = Type.title(), color = c.head)
+                    Text(
+                        if (lesson.fresh.isEmpty()) "Nothing new this time: these are intervals you already know, now side by side. You'll hear C, then a second note, then both notes together."
+                        else "You'll hear C, then a second note, then both notes together. Let's hear each one first.",
+                        style = Type.body(), color = c.muted,
+                    )
+                    TipCard("Focus on how the two notes sound together. Every interval has its own feel when the notes blend: smooth, hollow, bright or crunchy. That feel is easier to remember than the jump.")
                 }
-                Step.Concept, Step.Demo -> Column(verticalArrangement = Arrangement.spacedBy(if (tight) 12.dp else 16.dp)) {
+                Step.Concept, Step.Demo -> SideOrStack(wide, roomy, fullW, Modifier.weight(1f, fill = false), gap = if (tight) 12.dp else 16.dp, keys = if (!roomy) null else ({ m, h ->
+                    // the notes the demos play, lit on the keys
+                    LitKeys(if (concept!!.kind == ConceptKind.MIXED) lesson.semis + 0 else listOf(0, 7), labelMode, m, h)
+                }), under = { if (step is Step.Concept) TipCard(concept!!.tip) }) {
                     val cp = concept!!
                     if (step is Step.Concept) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Tag("New idea", cp.color, height = 26.dp)
@@ -242,7 +274,6 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
                         }
                         Reveal(lastPlay.isNotEmpty()) { Text("Just played: $lastPlay", style = Type.caption(), color = c.muted) }
                     }
-                    if (step is Step.Concept) TipCard(cp.tip)
                 }
                 is Step.Interval -> {
                     val s = step.semis
@@ -258,47 +289,54 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
                         rev -> "$noteLabel down to C"
                         else -> "C up to $noteLabel"
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Card(gap = 14.dp) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    if (isNew) Tag("New", Brand.Sunshine, height = 24.dp)
-                                    Text(info.name, style = Type.title(28, 34), color = c.head)
-                                    Text(pair, style = Type.label(), color = c.muted)
-                                }
-                                RoundIconButton(c.grape, "Play ${info.name}", 72.dp, onClick = { playPair(s, optsFor(s)) }) { PlayIcon(Brand.White, 30.dp) }
+                    val phase = player.phase
+                    val p1 = phase == PlayPhase.FIRST || phase == PlayPhase.TOGETHER
+                    val p2 = phase == PlayPhase.SECOND || phase == PlayPhase.TOGETHER
+                    val titleRow: @Composable () -> Unit = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                if (isNew) Tag("New", Brand.Sunshine, height = 24.dp)
+                                Text(info.name, style = Type.title(28, 34), color = c.head)
+                                Text(pair, style = Type.label(), color = c.muted)
                             }
-                            val phase = player.phase
-                            val p1 = phase == PlayPhase.FIRST || phase == PlayPhase.TOGETHER
-                            val p2 = phase == PlayPhase.SECOND || phase == PlayPhase.TOGETHER
-                            val firstColor = if (rev) solidFor(s) else solidFor(0)
-                            val secondColor = if (rev) solidFor(0) else solidFor(s)
-                            // The two notes as overlapping circles; the lens between them lights grape when both sound.
-                            val together = phase == PlayPhase.TOGETHER
-                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                PairCircles(
-                                    leftFill = if (p1) firstColor else c.track, rightFill = if (p2) secondColor else c.track,
-                                    lens = if (together) c.grape else c.line,
-                                    leftText = if (rev) pillLabel else tonicLabel, rightText = if (rev) tonicLabel else pillLabel,
-                                    leftFg = if (p1) Brand.InkOnColor else c.ink, rightFg = if (p2) Brand.InkOnColor else c.ink,
-                                    ring1 = false, ring2 = false, radius = 34.dp, gap = 46.dp, textSize = 14,
-                                )
-                                Text("Together", style = Type.bold(12, 16), color = if (together) c.grape else c.muted)
-                            }
-                            if (state.settings.showStaff) {
-                                // The same two notes as written music; each one swells while it sounds.
-                                val tonic = StaffNote(MIDDLE_C, "C", solidFor(0))
-                                val other = StaffNote(MIDDLE_C + s, semiNote(s), solidFor(s))
-                                Staff(
-                                    if (rev) listOf(other, tonic) else listOf(tonic, other),
-                                    glowing = setOfNotNull(if (p1) (if (rev) other.midi else tonic.midi) else null, if (p2) (if (rev) tonic.midi else other.midi) else null),
-                                )
-                            }
-                            Text(info.sound, style = Type.body(if (tight) 14 else 15, if (tight) 20 else 22))
-                            Row { Text("Sounds like: ", style = Type.label()); Text(info.like, style = Type.body(14, 20), color = c.muted) }
-                            Reveal(lastPlay.isNotEmpty()) { Text("Just played: $lastPlay", style = Type.caption(), color = c.muted) }
+                            RoundIconButton(c.grape, "Play ${info.name}", 72.dp, onClick = { playPair(s, optsFor(s)) }) { PlayIcon(Brand.White, 30.dp) }
                         }
-                        // The lit keys glow brighter in time with the playback: first note, second note, both.
+                    }
+                    val circlesPart: @Composable () -> Unit = {
+                        val firstColor = if (rev) solidFor(s) else solidFor(0)
+                        val secondColor = if (rev) solidFor(0) else solidFor(s)
+                        // The two notes as overlapping circles; the lens between them lights grape when both sound.
+                        val together = phase == PlayPhase.TOGETHER
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            PairCircles(
+                                leftFill = if (p1) firstColor else c.track, rightFill = if (p2) secondColor else c.track,
+                                lens = if (together) c.grape else c.line,
+                                leftText = if (rev) pillLabel else tonicLabel, rightText = if (rev) tonicLabel else pillLabel,
+                                leftFg = if (p1) Brand.InkOnColor else c.ink, rightFg = if (p2) Brand.InkOnColor else c.ink,
+                                ring1 = false, ring2 = false, radius = if (wide) 48.dp else 34.dp, gap = if (wide) 64.dp else 46.dp, textSize = if (wide) 18 else 14,
+                            )
+                            Text("Together", style = Type.bold(12, 16), color = if (together) c.grape else c.muted)
+                        }
+                    }
+                    val staffPart: @Composable () -> Unit = {
+                        if (state.settings.showStaff) {
+                            // The same two notes as written music; each one swells while it sounds.
+                            val tonic = StaffNote(MIDDLE_C, "C", solidFor(0))
+                            val other = StaffNote(MIDDLE_C + s, semiNote(s), solidFor(s))
+                            Staff(
+                                if (rev) listOf(other, tonic) else listOf(tonic, other),
+                                glowing = setOfNotNull(if (p1) (if (rev) other.midi else tonic.midi) else null, if (p2) (if (rev) tonic.midi else other.midi) else null),
+                            )
+                        }
+                    }
+                    val notesPart: @Composable () -> Unit = { circlesPart(); staffPart() }
+                    val describe: @Composable () -> Unit = {
+                        Text(info.sound, style = Type.body(if (tight) 14 else 15, if (tight) 20 else 22))
+                        Row { Text("Sounds like: ", style = Type.label()); Text(info.like, style = Type.body(14, 20), color = c.muted) }
+                        Reveal(lastPlay.isNotEmpty()) { Text("Just played: $lastPlay", style = Type.caption(), color = c.muted) }
+                    }
+                    // The lit keys glow brighter in time with the playback: first note, second note, both.
+                    val keys: @Composable (Modifier, androidx.compose.ui.unit.Dp, Boolean) -> Unit = { m, kh, fill ->
                         val glowing: Set<Int> = when (player.phase) {
                             PlayPhase.FIRST -> setOf(if (rev) s else 0)
                             PlayPhase.SECOND -> setOf(if (rev) 0 else s)
@@ -306,6 +344,7 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
                             else -> emptySet()
                         }
                         Keyboard(
+                            modifier = m,
                             whites = SEMIS.map { k ->
                                 val lit = k == 0 || k == s
                                 val color = when {
@@ -324,8 +363,43 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
                                 }
                                 BlackKey(blackAfterIndex(k)!!, color, text = if (lit) semiLabel(k, labelMode) else null)
                             },
-                            height = keyH, frameRadius = 24.dp,
+                            height = kh, frameRadius = 24.dp, fillHeight = fill,
                         )
+                    }
+                    when {
+                        wide -> {
+                            // Sideways: the card fills the left, the keys (a piano's shape) and the description the right.
+                            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                                Card(Modifier.weight(1.1f).fillMaxHeight(), gap = 14.dp) {
+                                    titleRow()
+                                    // the notes in the middle, the notation at the bottom of the card
+                                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { circlesPart() }
+                                    staffPart()
+                                }
+                                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+                                    val keyMax = (fullW - 60.dp) / 2.1f * 0.6f   // the lesson keys' shape everywhere: 0.6 as tall as wide
+                                    keys(Modifier.weight(1f, fill = false).heightIn(min = 120.dp, max = keyMax), keyMax, true)
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { describe() }
+                                }
+                            }
+                        }
+                        roomy -> {
+                            // Upright: the card takes the spare height and hands it to the keys until
+                            // they reach a piano's shape, so the page fills from top to bottom.
+                            // the phone proportions the keys have always had: about 0.6 as tall as they are wide
+                            val keyMax = (fullW - 40.dp) * 0.6f
+                            Card(Modifier.weight(1f), gap = 14.dp) {
+                                SpareRoom(
+                                    { px -> introKeys = (introKeys + with(density) { px.toDp() }).coerceIn(120.dp, keyMax) }, gap = 14.dp,
+                                    bottom = if (state.settings.showStaff) ({ staffPart() }) else null,
+                                ) { titleRow(); circlesPart(); describe() }
+                            }
+                            keys(Modifier.height(introKeys), introKeys, true)
+                        }
+                        else -> {
+                            Card(gap = 14.dp) { titleRow(); notesPart(); describe() }
+                            keys(Modifier, keyH, false)
+                        }
                     }
                 }
             }
@@ -354,15 +428,15 @@ fun IntroScreen(state: AppState, key: LessonKey, firstTime: Boolean) {
         }
 
         Leaving(popup) {
-            Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(enabled = false) {}.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxSize().scrim().clickable(enabled = false) {}.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
                 Column(
-                    Modifier.popIn().fillMaxWidth().widthIn(max = 520.dp).clip(RoundedCornerShape(28.dp)).background(c.surface).padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),
+                    Modifier.popIn().widthIn(max = 520.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surface).padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(Modifier.size(72.dp).clip(CircleShape).background(Brand.Sunshine), contentAlignment = Alignment.Center) { BookIcon(Brand.Grape, 36.dp) }
                     Text("You can replay this", style = Type.heading(), color = c.head)
                     Text(
-                        "Once you finish this lesson, a booklet button appears on its card. Tap it to hear this tutorial again. Practicing the lesson later goes straight to the questions.",
+                        "Tap the booklet button at the top of the lesson, or on its card in the list, to hear this tutorial again at any time. You keep your place in the lesson.",
                         style = Type.body(15, 22), color = c.muted, textAlign = TextAlign.Center,
                     )
                     PrimaryButton("Got it", Modifier.fillMaxWidth().padding(top = 4.dp), 56.dp) { start() }
@@ -383,3 +457,48 @@ private fun TipCard(text: String) {
     }
 }
 
+/**
+ * A text-only tutorial page plus keys that show its notes, laid out to fill the page without stretching
+ * the keys: upright, the words on top and the keys under them (0.6 as tall as wide at most); sideways,
+ * the words on the left and the keys on the right. [keys] null (a short phone) shows just the words.
+ */
+@Composable
+private fun ColumnScope.SideOrStack(
+    wide: Boolean, roomy: Boolean, fullW: Dp, weightMod: Modifier, gap: Dp = 20.dp,
+    keys: (@Composable (Modifier, Dp) -> Unit)?,
+    under: @Composable () -> Unit = {},
+    words: @Composable ColumnScope.() -> Unit,
+) {
+    if (keys == null) { Column(verticalArrangement = Arrangement.spacedBy(gap)) { words(); under() }; return }
+    if (wide) {
+        // sideways, [under] goes beneath the keys on the right, so the words on the left always fit
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap), content = words)
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically)) {
+                BoxWithConstraints(Modifier.weight(1f, fill = false), contentAlignment = Alignment.Center) {
+                    val h = minOf(maxWidth * 0.6f, maxHeight)
+                    keys(Modifier.fillMaxWidth().height(h), h)
+                }
+                under()
+            }
+        }
+    } else {
+        val keyMax = (fullW - 40.dp) * 0.6f
+        Column(if (roomy) weightMod else Modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+            words(); under()
+            keys(Modifier.weight(1f, fill = false).heightIn(min = 120.dp, max = keyMax), keyMax)
+        }
+    }
+}
+
+/** The lesson's keys, with [shown] lit in their colours (a picture, not something to play). */
+@Composable
+private fun LitKeys(shown: List<Int>, labelMode: LabelMode, modifier: Modifier, height: Dp) {
+    val c = colors
+    Keyboard(
+        modifier = modifier,
+        whites = SEMIS.map { k -> WhiteKey(color = if (k in shown) solidFor(k) else c.whiteKey, label = if (k in shown) semiLabel(k, labelMode) else null, enabled = false) },
+        blacks = ACCIDENTAL_SEMIS.map { k -> BlackKey(blackAfterIndex(k)!!, if (k in shown) solidFor(k) else c.blackKey, text = if (k in shown) semiLabel(k, labelMode) else null) },
+        height = height, frameRadius = 24.dp, fillHeight = true,
+    )
+}

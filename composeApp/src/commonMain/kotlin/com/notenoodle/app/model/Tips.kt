@@ -19,5 +19,5 @@ val TIPS: List<Tip> = listOf(
     Tip("Short and often", "Ten minutes a day trains an ear far better than an hour on Sunday. Stop while it still feels easy."),
     Tip("Change the sound", "Pick a different instrument on the Piano screen for a round. An interval that survives a new sound is really learned."),
     Tip("Practice away from the app", "Hum any note, then try to sing a 5th above it. Check it on the piano later. Practice you can do in the car counts double."),
-    Tip("Replay the tutorial", "The booklet button on a finished lesson replays the sounds and words. A second listen a day later is worth more than the first."),
+    Tip("Replay the tutorial", "The booklet button on a lesson, or at the top of one, replays the sounds and words. A second listen a day later is worth more than the first."),
 )

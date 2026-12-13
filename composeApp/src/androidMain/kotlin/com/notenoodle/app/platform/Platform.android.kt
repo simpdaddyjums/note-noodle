@@ -26,10 +26,14 @@ actual fun requestOrientation(mode: OrientationMode) {
     val a = AppContext.activity ?: return
     a.requestedOrientation = when (mode) {
         OrientationMode.AUTO -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
-        OrientationMode.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        // Tablets turn freely: every screen has a sideways layout for them.
+        OrientationMode.PORTRAIT -> if (isTablet(a)) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         OrientationMode.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
     }
 }
+
+/** A tablet or a big foldable: the short side is at least 600 dp. */
+fun isTablet(c: Context): Boolean = c.resources.configuration.smallestScreenWidthDp >= 600
 
 actual fun applySystemBars(dark: Boolean) {
     val a = AppContext.activity ?: return

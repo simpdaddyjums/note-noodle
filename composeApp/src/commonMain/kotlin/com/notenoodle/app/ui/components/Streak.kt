@@ -1,5 +1,7 @@
 package com.notenoodle.app.ui.components
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -88,10 +90,11 @@ fun streakMessage(current: Int, longest: Int, today: Boolean): String {
 fun StreakFlame(current: Int, longest: Int, practisedToday: Boolean, modifier: Modifier = Modifier) {
     val c = colors
     var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var anchor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     androidx.compose.runtime.LaunchedEffect(open) { if (open) { kotlinx.coroutines.delay(4000); open = false } }
     val message = streakMessage(current, longest, practisedToday)
     androidx.compose.foundation.layout.Box(
-        modifier.size(36.dp).juicy(Brand.Orange, squish = 0.9f).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface)
+        modifier.size(36.dp).onGloballyPositioned { anchor = it.boundsInRoot() }.juicy(Brand.Orange, squish = 0.9f).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface)
             .clickable(onClickLabel = "Show streak") { open = !open }
             .semantics { contentDescription = streakText(current, longest) },
         contentAlignment = Alignment.Center,
@@ -103,16 +106,13 @@ fun StreakFlame(current: Int, longest: Int, practisedToday: Boolean, modifier: M
             style = Type.label(if (current > 99) 8 else if (current > 9) 10 else 12, 14),
             modifier = Modifier.padding(top = 13.dp),
         )
-        if (open) {
-            val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 44.dp.roundToPx() }
-            androidx.compose.ui.window.Popup(
-                alignment = Alignment.TopCenter,
-                offset = androidx.compose.ui.unit.IntOffset(0, gap),
-                onDismissRequest = { open = false },
-            ) {
+        // Drawn in the screen's own overlay rather than a system popup, so it sits right under the
+        // flame on a scaled-up tablet screen too.
+        ShowInOverlay(open) {
+            AnchoredPanel(anchor, onDismiss = { open = false }, centered = true, minWidth = 0.dp, maxWidth = 240.dp) {
                 Text(
                     message, style = Type.body(14, 20), color = c.ink,
-                    modifier = Modifier.popIn().widthIn(max = 240.dp)
+                    modifier = Modifier.popIn()
                         .shadow(8.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(c.surface)
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                         .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },

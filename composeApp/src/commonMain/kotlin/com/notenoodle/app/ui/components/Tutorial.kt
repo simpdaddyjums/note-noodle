@@ -57,11 +57,11 @@ fun TutorialPopup(
     val c = colors
     Leaving(open) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(enabled = false) {})
+        Box(Modifier.fillMaxSize().scrim().clickable(enabled = false) {})
         val wide = maxWidth > maxHeight * 1.15f
         Column(
             Modifier.align(if (wide) Alignment.Center else Alignment.BottomCenter).padding(16.dp).popIn()
-                .fillMaxWidth().widthIn(max = 520.dp).heightIn(max = maxHeight)
+                .widthIn(max = 520.dp).fillMaxWidth().heightIn(max = maxHeight)
                 .clip(RoundedCornerShape(28.dp)).background(c.surface)
                 .verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),

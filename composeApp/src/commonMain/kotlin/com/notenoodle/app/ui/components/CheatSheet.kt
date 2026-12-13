@@ -49,7 +49,7 @@ fun CheatSheet(
     val c = colors
     // The dimmed backdrop fades in while the sheet springs up from the bottom, and its cards bounce in one by one.
     androidx.compose.animation.AnimatedVisibility(visible, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160))) {
-        Box(Modifier.fillMaxSize().background(c.scrim).clickable(role = Role.Button, onClick = onClose))
+        Box(Modifier.fillMaxSize().dimsEdges().background(c.scrim).clickable(role = Role.Button, onClick = onClose))
     }
     androidx.compose.animation.AnimatedVisibility(
         visible,

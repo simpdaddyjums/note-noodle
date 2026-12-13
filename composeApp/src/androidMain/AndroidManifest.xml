@@ -15,6 +15,9 @@
         </intent>
     </queries>
 
+    <!-- MIDI keyboards work where the device supports them; the app runs without. -->
+    <uses-feature android:name="android.software.midi" android:required="false" />
+
     <application
         android:name=".EarTrainerApp"
         android:allowBackup="true"

@@ -1,5 +1,7 @@
 package com.notenoodle.app.ui.screens
 
+import com.notenoodle.app.ui.components.KeyAction
+import androidx.compose.ui.input.key.Key
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -121,17 +124,27 @@ private fun PianoScreenBody(state: AppState) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val land = maxWidth > maxHeight
-        val view = if (land) 15 else 8
-        val starts = cStarts(view)
+        val fullW = maxWidth
+        // Sideways, the keys fill the height at one white-key shape (about 5 times as tall as wide, as
+        // on the phone), so a tall screen shows fewer, bigger keys (on a tablet, about a real piano's size)
+        // instead of leaving bands above and below; a phone sideways still shows two octaves.
+        val keyShape = 5.1f
+        val view = if (land) (keyShape * (fullW / (maxHeight - 176.dp))).toInt().coerceIn(8, 15) else 8
+        // Upright with room to spare (most phones and tablets), two octaves are stacked, the higher one
+        // on top, like a two-row keyboard: more to play, and the keys keep their shape.
+        val twoRows = !land && maxHeight >= 640.dp
+        val span = if (twoRows) 15 else view
+        val starts = cStarts(span)
         val maxStart = starts.lastIndex
         val oct = (if (octave < 0) starts.indexOfFirst { it >= C4_INDEX }.let { if (it < 0) maxStart else it } else octave).coerceIn(0, maxStart)
         // The view always starts on a C, so the slider snaps octave by octave; it opens on middle C.
         val start = starts[oct]
         val whitesMidi = WHITE_MIDIS.subList(start, start + view)
-        val rangeText = noteName(whitesMidi.first()) + " – " + noteName(whitesMidi.last())
+        val topMidi = if (twoRows) WHITE_MIDIS.subList(start + 7, start + 15) else emptyList()
+        val rangeText = noteName(WHITE_MIDIS[start]) + " – " + noteName(WHITE_MIDIS[start + span - 1])
         val labelOf: (Int) -> String? = { m -> if (settings.showNames) keyLabel(m, settings.labelMode) else null }
 
-        val whites = whitesMidi.map { m ->
+        fun whitesFor(row: List<Int>) = row.map { m ->
             val pc = m % 12
             val isPressed = litKeys.containsKey(m)
             WhiteKey(
@@ -142,16 +155,23 @@ private fun PianoScreenBody(state: AppState) {
                 onRelease = { release(m) },
             )
         }
-        val blacks = blackPositions(whitesMidi).map { (j, bm) ->
+        fun blacksFor(row: List<Int>) = blackPositions(row).map { (j, bm) ->
             val pressed = litKeys.containsKey(bm)
             // same colours as the lessons: each black key has its own, lighter while it sounds
             val bc = if (settings.coloredKeys) (if (pressed) androidx.compose.ui.graphics.lerp(solidFor(bm % 12), Brand.White, 0.35f) else solidFor(bm % 12))
                 else (if (pressed) c.blackPressed else c.blackKey)
             BlackKey(j, bc, noteName(bm), onPress = { play(bm) }, onRelease = { release(bm) })
         }
+        val whites = whitesFor(whitesMidi)
+        val blacks = blacksFor(whitesMidi)
 
+        // A MIDI keyboard plays its own notes here, even ones outside the keys on screen.
+        val midiPlay: (Int, Boolean) -> Unit = { m, on -> if (on) play(m) else release(m) }
+        // On a computer keyboard, Z and X move down and up an octave, like a music app's typing keyboard.
+        KeyAction(Key.Z) { octave = (oct - 1).coerceAtLeast(0) }
+        KeyAction(Key.X) { octave = (oct + 1).coerceAtMost(maxStart) }
         val miniPick: (Float) -> Unit = { f ->
-            val desired = f * WHITE_MIDIS.size - view / 2f
+            val desired = f * WHITE_MIDIS.size - span / 2f
             octave = starts.indices.minByOrNull { kotlin.math.abs(starts[it] - desired) } ?: 0
         }
         val header: @Composable () -> Unit = {
@@ -180,29 +200,54 @@ private fun PianoScreenBody(state: AppState) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Box(Modifier.bounceIn(0)) { header() }
-                val keysSize = Modifier.weight(1f, fill = false).heightIn(min = 140.dp, max = 220.dp)
-                if (ready) Keyboard(whites, blacks, keysSize.bounceIn(1), fillHeight = true, glide = true)
-                else LoadingKeys(keysSize.fillMaxWidth().height(220.dp))
+                // An upright tablet is scaled up like the other screens; the keys and controls sit together
+                // in the middle of the extra height instead of leaving a gap at the bottom.
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(14.dp, if (fullW > 500.dp) Alignment.CenterVertically else Alignment.Top),
+                ) {
+                if (twoRows) {
+                    // the two octaves share the height; each row stops at about a real piano's shape
+                    val rowMax = (fullW - 40.dp) * 0.6f   // the same shape as the lesson keys
+                    Column(Modifier.weight(1f).fillMaxWidth().bounceIn(1), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
+                        val rowSize = Modifier.weight(1f, fill = false).heightIn(min = 140.dp, max = rowMax)
+                        if (ready) {
+                            // the lower row is registered last, so a computer keyboard plays it (A is its first key)
+                            Keyboard(whitesFor(topMidi), blacksFor(topMidi), rowSize, fillHeight = true, glide = true, midiStart = topMidi.first(), midiAnyNote = midiPlay)
+                            Keyboard(whites, blacks, rowSize, fillHeight = true, glide = true, midiStart = whitesMidi.first(), midiAnyNote = midiPlay)
+                        } else {
+                            LoadingKeys(rowSize.fillMaxWidth().height(rowMax))
+                            LoadingKeys(rowSize.fillMaxWidth().height(rowMax))
+                        }
+                    }
+                } else {
+                    // a short phone: one octave, the keys stop at 220dp
+                    val keysMax = maxOf(220.dp, fullW * 0.55f)
+                    val keysSize = Modifier.weight(1f, fill = false).heightIn(min = 140.dp, max = keysMax)
+                    if (ready) Keyboard(whites, blacks, keysSize.bounceIn(1), fillHeight = true, glide = true, midiStart = whitesMidi.first(), midiAnyNote = midiPlay)
+                    else LoadingKeys(keysSize.fillMaxWidth().height(keysMax))
+                }
                 Card(Modifier.bounceIn(2), padding = PaddingValues(12.dp), gap = 8.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RoundIconButton(c.track, "Slide left", 40.dp, onClick = { octave = (oct - 1).coerceAtLeast(0) }) { BackIcon(c.ink, 18.dp) }
                         Text(rangeText, style = Type.label(), textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                         RoundIconButton(c.track, "Slide right", 40.dp, onClick = { octave = (oct + 1).coerceAtMost(maxStart) }) { ForwardIcon(c.ink, 18.dp) }
                     }
-                    MiniKeyboard(WHITE_MIDIS, start, view, { m -> solidFor(m % 12) }, miniPick)
+                    MiniKeyboard(WHITE_MIDIS, start, span, { m -> solidFor(m % 12) }, miniPick)
                 }
                 Card(Modifier.bounceIn(3), padding = PaddingValues(12.dp), gap = 10.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Sound", style = Type.strong(), modifier = Modifier.width(58.dp))
+                        Text("Sound", style = Type.strong(), maxLines = 1, softWrap = false, modifier = Modifier.width(62.dp))
                         Segmented(Instrument.pickable, settings.pianoInstrument, { it.label }, { i -> state.updateSettings { it.copy(pianoInstrument = i) } }, Modifier.weight(1f), textSize = 13)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Names", style = Type.strong(), modifier = Modifier.width(58.dp))
+                        Text("Names", style = Type.strong(), maxLines = 1, softWrap = false, modifier = Modifier.width(62.dp))
                         Box(Modifier.weight(1f).dim(settings.showNames)) {
                             Segmented(LabelMode.entries, settings.labelMode, { it.label }, { m -> state.updateSettings { it.copy(labelMode = m) } }, enabled = settings.showNames, textSize = 12, height = 36.dp)
                         }
                         PillSwitch(settings.showNames, { state.updateSettings { it.copy(showNames = !it.showNames) } }, "Note names")
                     }
+                }
                 }
             }
         } else {
@@ -211,8 +256,14 @@ private fun PianoScreenBody(state: AppState) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(Modifier.bounceIn(0)) { header() }
-                if (ready) Keyboard(whites, blacks, modifier = Modifier.weight(1f).bounceIn(1), fillHeight = true, glide = true)
-                else LoadingKeys(Modifier.weight(1f).fillMaxWidth())
+                // On a big sideways screen (a tablet) the keys stop at a phone's proportions instead of
+                // running the full height, and sit in the middle of the space.
+                val keysMax = fullW / view * keyShape
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    val keysSize = Modifier.fillMaxWidth().heightIn(max = keysMax)
+                    if (ready) Keyboard(whites, blacks, modifier = keysSize.bounceIn(1), fillHeight = true, glide = true, midiStart = whitesMidi.first(), midiAnyNote = midiPlay)
+                    else LoadingKeys(keysSize.fillMaxHeight())
+                }
                 Row(Modifier.bounceIn(2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     RoundIconButton(c.surface, "Slide left", 44.dp, onClick = { octave = (oct - 1).coerceAtLeast(0) }) { BackIcon(c.ink, 18.dp) }
                     MiniKeyboard(WHITE_MIDIS, start, view, { m -> solidFor(m % 12) }, miniPick, modifier = Modifier.weight(1f), height = 40.dp)

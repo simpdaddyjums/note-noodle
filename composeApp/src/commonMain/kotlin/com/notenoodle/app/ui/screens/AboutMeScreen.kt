@@ -31,6 +31,11 @@ import com.notenoodle.app.audio.Lick
 import com.notenoodle.app.audio.steps
 import com.notenoodle.app.model.Instrument
 import com.notenoodle.app.platform.openUrl
+import com.notenoodle.app.ui.components.SpareRoom
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import com.notenoodle.app.ui.components.BackIcon
 import com.notenoodle.app.ui.components.Bubble
 import com.notenoodle.app.ui.components.FloatingBubbles
@@ -166,11 +171,26 @@ fun AboutMeScreen(state: AppState) {
                 verticalArrangement = Arrangement.spacedBy(gap),
             ) {
                 back()
-                bubbles(Modifier.height(bubbleH), bubbleH)
-                hello()
-                // the extra lines scroll if a small phone runs out of room
-                more(Modifier.weight(1f).verticalScroll(rememberScrollState()))
-                free()
+                // the bubbles grow into whatever height is spare, so there is no gap anywhere; only if the
+                // words do not fit even with small bubbles does the page fall back to scrolling them
+                var bh by remember { mutableStateOf(bubbleH) }
+                var overflow by remember { mutableStateOf(false) }
+                if (overflow) {
+                    bubbles(Modifier.height(bubbleH), bubbleH)
+                    hello()
+                    // the extra lines scroll if a small phone runs out of room
+                    more(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                    free()
+                } else {
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    bubbles(Modifier.height(bh), bh)
+                    SpareRoom({ px ->
+                        val next = bh + with(density) { px.toDp() }
+                        if (next < 72.dp) overflow = true else bh = next.coerceAtMost(320.dp)
+                    }, gap = gap, bottom = { free() }) {
+                        hello(); more(Modifier)
+                    }
+                }
             }
         }
     }

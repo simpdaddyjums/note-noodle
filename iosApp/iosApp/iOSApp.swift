@@ -13,6 +13,10 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 struct iOSApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
+    init() {
+        MidiInput.shared.start()   // a MIDI keyboard plays the on-screen keys
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

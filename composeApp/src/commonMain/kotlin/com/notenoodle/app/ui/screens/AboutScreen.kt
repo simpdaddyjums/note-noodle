@@ -1,5 +1,6 @@
 package com.notenoodle.app.ui.screens
 
+import com.notenoodle.app.ui.components.scrim
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -311,9 +312,9 @@ fun AboutScreen(state: AppState) {
         if (openTerm != null) lastTerm = openTerm
         Leaving(openTerm != null) {
             val t = lastTerm ?: return@Leaving
-            Box(Modifier.fillMaxSize().fadeIn().background(c.scrim).clickable(role = Role.Button) { openTerm = null }.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxSize().scrim().clickable(role = Role.Button) { openTerm = null }.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
                 Column(
-                    Modifier.popIn().fillMaxWidth().widthIn(max = 520.dp).clip(RoundedCornerShape(28.dp)).background(c.surface).clickable(enabled = false) {}
+                    Modifier.popIn().widthIn(max = 520.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surface).clickable(enabled = false) {}
                         .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

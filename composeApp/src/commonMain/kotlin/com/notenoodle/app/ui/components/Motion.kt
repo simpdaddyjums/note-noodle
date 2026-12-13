@@ -7,6 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,3 +61,38 @@ fun Modifier.fadeIn(): Modifier {
     LaunchedEffect(Unit) { v.animateTo(1f, tween(220)) }
     return graphicsLayer { alpha = v.value }
 }
+
+/**
+ * How many dimmed backdrops are showing. The app dims the edges it doesn't draw in (the status bar
+ * and home indicator strips, and the margins beside a width-capped screen) along with them.
+ */
+object Dimmed {
+    var count by androidx.compose.runtime.mutableIntStateOf(0)
+}
+
+/** Marks this backdrop as up, so the screen edges dim with it. */
+@Composable
+fun Modifier.dimsEdges(): Modifier {
+    androidx.compose.runtime.DisposableEffect(Unit) { Dimmed.count++; onDispose { Dimmed.count-- } }
+    return this
+}
+
+/** The grey backdrop behind a popup: fades in, and dims the screen edges too. */
+@Composable
+fun Modifier.scrim(): Modifier = dimsEdges().fadeIn().background(com.notenoodle.app.ui.theme.colors.scrim)
+
+/**
+ * Lays a column out top to bottom with at least [minGap] between its parts, sharing any height left
+ * over evenly between them, so a screen fills from top to bottom instead of leaving a gap at the end.
+ */
+fun spreadOut(minGap: Dp): androidx.compose.foundation.layout.Arrangement.Vertical =
+    object : androidx.compose.foundation.layout.Arrangement.Vertical {
+        override val spacing: Dp = minGap
+        override fun androidx.compose.ui.unit.Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+            if (sizes.isEmpty()) return
+            val min = minGap.roundToPx()
+            val gap = if (sizes.size > 1) maxOf(min, (totalSize - sizes.sum()) / (sizes.size - 1)) else 0
+            var y = 0
+            for (i in sizes.indices) { outPositions[i] = y; y += sizes[i] + gap }
+        }
+    }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -72,6 +73,7 @@ import com.notenoodle.app.platform.ReminderAlarms
 import com.notenoodle.app.platform.SessionControls
 import com.notenoodle.app.platform.keepScreenOn
 import com.notenoodle.app.platform.localDay
+import com.notenoodle.app.ui.components.ResultLayout
 import com.notenoodle.app.ui.components.BackIcon
 import com.notenoodle.app.ui.components.BookIcon
 import com.notenoodle.app.ui.components.Card
@@ -176,7 +178,8 @@ private fun AutoScreenBody(state: AppState) {
     LaunchedEffect(cfg.instrument) { state.player.preload(cfg.instrument) }
 
     val scroll = rememberScrollState()
-    Box(Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth > maxHeight * 1.15f
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -190,175 +193,199 @@ private fun AutoScreenBody(state: AppState) {
                 PillButton("About", height = 44.dp, textStyle = Type.label(), leading = { BookIcon(c.ink, 18.dp) }, horizontalPadding = 14.dp) { state.push(Screen.AutoAbout) }
             }
 
-            Section("Today", 1) { PracticeTracker(state) }
+            // Sideways (a tablet) the sections sit in two columns across the whole width: Today and the key
+            // on the left, the scale, the options and the history on the right.
+            val scaleAndOptions: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Section("Scale", 2) {
+                        Card {
+                            Dropdown(ScaleKind.entries, cfg.scale, { it.label }, { v -> state.updateAuto { it.copy(scale = v) } }, title = "Scale")
+                        }
+                    }
 
-            Section("Key", 1) {
-                Card(gap = 8.dp) {
-                    // -1 stands for "Random key" in the list, after the twelve keys.
-                    Dropdown(
-                        KEY_NAMES.indices.toList() + RANDOM_KEY, if (cfg.randomKey) RANDOM_KEY else cfg.key,
-                        { k -> if (k == RANDOM_KEY) "Random key" else KEY_NAMES[k] },
-                        { k -> state.updateAuto { if (k == RANDOM_KEY) it.copy(randomKey = true) else it.copy(key = k, randomKey = false) } },
-                        title = "Key",
-                        detail = { k -> if (k == RANDOM_KEY) "A new key as you go" else null },
-                    )
-                    Reveal(cfg.randomKey) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Pick keys from", style = Type.label())
-                                Dropdown(RandomKeys.entries, cfg.keyPool, { it.label }, { v -> state.updateAuto { it.copy(keyPool = v) } }, title = "Pick keys from", detail = ::poolDetail)
-                                Swap(cfg.keyPool) { pool -> Text(poolDetail(pool), style = Type.caption(), color = c.muted) }
-                            }
-                            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Change the key", style = Type.label())
-                                Segmented(KeyChange.entries, cfg.keyChange, { it.label }, { v -> state.updateAuto { it.copy(keyChange = v) } })
-                                Swap(cfg.keyChange) { change ->
-                                    Text(
-                                        if (change == KeyChange.EACH_NOTE) "Every note has its own key. The key note always plays first so you can hear it."
-                                        else "The voice says the new key and the scale plays before each set of 4 notes.",
-                                        style = Type.caption(), color = c.muted,
-                                    )
+                    Section("Options", 3) {
+                        Card {
+                            SwitchRow(
+                                "Advanced options", state.autoAdvanced, { state.showAutoAdvanced(!state.autoAdvanced) },
+                                if (state.autoAdvanced) "Sound, session length, how each note plays and the voice."
+                                else "Off: a ${cfg.timeLabel.lowercase()} session with your current sound and voice. Turn on to change them.",
+                            )
+                        }
+                    }
+                }
+            }
+            val leftSections: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Section("Today", 1) { PracticeTracker(state) }
+
+                    Section("Key", 1) {
+                        Card(gap = 8.dp) {
+                            // -1 stands for "Random key" in the list, after the twelve keys.
+                            Dropdown(
+                                KEY_NAMES.indices.toList() + RANDOM_KEY, if (cfg.randomKey) RANDOM_KEY else cfg.key,
+                                { k -> if (k == RANDOM_KEY) "Random key" else KEY_NAMES[k] },
+                                { k -> state.updateAuto { if (k == RANDOM_KEY) it.copy(randomKey = true) else it.copy(key = k, randomKey = false) } },
+                                title = "Key",
+                                detail = { k -> if (k == RANDOM_KEY) "A new key as you go" else null },
+                            )
+                            Reveal(cfg.randomKey) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text("Pick keys from", style = Type.label())
+                                        Dropdown(RandomKeys.entries, cfg.keyPool, { it.label }, { v -> state.updateAuto { it.copy(keyPool = v) } }, title = "Pick keys from", detail = ::poolDetail)
+                                        Swap(cfg.keyPool) { pool -> Text(poolDetail(pool), style = Type.caption(), color = c.muted) }
+                                    }
+                                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text("Change the key", style = Type.label())
+                                        Segmented(KeyChange.entries, cfg.keyChange, { it.label }, { v -> state.updateAuto { it.copy(keyChange = v) } })
+                                        Swap(cfg.keyChange) { change ->
+                                            Text(
+                                                if (change == KeyChange.EACH_NOTE) "Every note has its own key. The key note always plays first so you can hear it."
+                                                else "The voice says the new key and the scale plays before each set of 4 notes.",
+                                                style = Type.caption(), color = c.muted,
+                                            )
+                                        }
+                                    }
+                                    Reveal(cfg.keyChange == KeyChange.EACH_NOTE) {
+                                        SwitchRow(
+                                            "Say each new key", cfg.announceKey, { state.updateAuto { it.copy(announceKey = !it.announceKey) } },
+                                            "The voice names the key before every note (\"D major\"), so you can follow along without looking at the screen.",
+                                        )
+                                    }
                                 }
                             }
-                            Reveal(cfg.keyChange == KeyChange.EACH_NOTE) {
+                        }
+                    }
+
+                    if (!wide) scaleAndOptions()
+                }
+            }
+            val rightSections: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    if (wide) scaleAndOptions()
+                    Reveal(state.autoAdvanced) {
+                    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Section("Sound", 3) {
+                        Card {
+                            Segmented(Instrument.entries, cfg.instrument, { it.label }, { v -> state.updateAuto { it.copy(instrument = v) } }, textSize = 13)
+                        }
+                    }
+
+                    Section("Time", 4) {
+                        Card {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("How long", style = Type.label())
+                                    Text(cfg.timeLabel, style = Type.label(), color = c.muted)
+                                }
+                                // The far left is Infinite; then 2 minutes up to 60, one minute at a time.
+                                val first = AutoConfig.MIN_MINUTES - 1
+                                Slider(
+                                    value = if (cfg.infinite) first.toFloat() else cfg.minutes.toFloat(),
+                                    onValueChange = { v ->
+                                        val p = v.roundToInt().coerceIn(first, AutoConfig.MAX_MINUTES)
+                                        state.updateAuto { it.copy(minutes = if (p == first) 0 else p) }
+                                    },
+                                    valueRange = first.toFloat()..AutoConfig.MAX_MINUTES.toFloat(),
+                                    steps = AutoConfig.MAX_MINUTES - first - 1,
+                                    colors = sliderColors(),
+                                    modifier = Modifier.fillMaxWidth().height(40.dp).semantics { contentDescription = "Session length" },
+                                )
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Infinite", style = Type.caption(), color = c.muted)
+                                    Text("1 hour", style = Type.caption(), color = c.muted)
+                                }
+                            }
+                        }
+                    }
+
+                    Section("Each note", 5) {
+                        Card {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Times each note plays", style = Type.label())
+                                Segmented((1..5).toList(), cfg.plays, { "$it" }, { v -> state.updateAuto { it.copy(plays = v) } })
+                                Text("One play is the key note, the note, then both together. The answer comes after the last play.", style = Type.caption(), color = c.muted)
+                            }
+                            Swap(cfg.randomEachNote) { eachNote ->
+                                if (eachNote) {
+                                    Text("The key note always plays first while the key changes every note.", style = Type.caption(), color = c.muted)
+                                } else {
+                                    val keyWord = if (cfg.randomKey) "the key note" else KEY_NAMES[cfg.key]
+                                    SwitchRow("Play the key note first", cfg.keyNoteFirst, { state.updateAuto { it.copy(keyNoteFirst = !it.keyNoteFirst) } }, "Hear $keyWord, then the note by itself, then both together, like a lesson question")
+                                }
+                            }
+                            SwitchRow(
+                                "Random octave", cfg.randomOctave, { state.updateAuto { it.copy(randomOctave = !it.randomOctave) } },
+                                "The key note always plays in the middle of the piano, but the note you name can jump an octave up or down. " +
+                                    "It is still the same note: a high E is still E. This trains you to hear a note's place in the key, not just how far it is from the key note.",
+                            )
+                            Reveal(cfg.randomOctave) {
                                 SwitchRow(
-                                    "Say each new key", cfg.announceKey, { state.updateAuto { it.copy(announceKey = !it.announceKey) } },
-                                    "The voice names the key before every note (\"D major\"), so you can follow along without looking at the screen.",
+                                    "Use the whole piano", cfg.wholePiano, { state.updateAuto { it.copy(wholePiano = !it.wholePiano) } },
+                                    "Off: the note stays within one octave of the middle. On: it can land anywhere from the very bottom of the piano to the very top. " +
+                                        "The lowest and highest notes are much harder to name, so leave this off unless you want the challenge.",
                                 )
                             }
                         }
                     }
-                }
-            }
 
-            Section("Scale", 2) {
-                Card {
-                    Dropdown(ScaleKind.entries, cfg.scale, { it.label }, { v -> state.updateAuto { it.copy(scale = v) } }, title = "Scale")
-                }
-            }
-
-            Section("Options", 3) {
-                Card {
-                    SwitchRow(
-                        "Advanced options", state.autoAdvanced, { state.showAutoAdvanced(!state.autoAdvanced) },
-                        if (state.autoAdvanced) "Sound, session length, how each note plays and the voice."
-                        else "Off: a ${cfg.timeLabel.lowercase()} session with your current sound and voice. Turn on to change them.",
-                    )
-                }
-            }
-
-            Reveal(state.autoAdvanced) {
-            Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            Section("Sound", 3) {
-                Card {
-                    Segmented(Instrument.entries, cfg.instrument, { it.label }, { v -> state.updateAuto { it.copy(instrument = v) } }, textSize = 13)
-                }
-            }
-
-            Section("Time", 4) {
-                Card {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("How long", style = Type.label())
-                            Text(cfg.timeLabel, style = Type.label(), color = c.muted)
-                        }
-                        // The far left is Infinite; then 2 minutes up to 60, one minute at a time.
-                        val first = AutoConfig.MIN_MINUTES - 1
-                        Slider(
-                            value = if (cfg.infinite) first.toFloat() else cfg.minutes.toFloat(),
-                            onValueChange = { v ->
-                                val p = v.roundToInt().coerceIn(first, AutoConfig.MAX_MINUTES)
-                                state.updateAuto { it.copy(minutes = if (p == first) 0 else p) }
-                            },
-                            valueRange = first.toFloat()..AutoConfig.MAX_MINUTES.toFloat(),
-                            steps = AutoConfig.MAX_MINUTES - first - 1,
-                            colors = sliderColors(),
-                            modifier = Modifier.fillMaxWidth().height(40.dp).semantics { contentDescription = "Session length" },
-                        )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Infinite", style = Type.caption(), color = c.muted)
-                            Text("1 hour", style = Type.caption(), color = c.muted)
-                        }
-                    }
-                }
-            }
-
-            Section("Each note", 5) {
-                Card {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Times each note plays", style = Type.label())
-                        Segmented((1..5).toList(), cfg.plays, { "$it" }, { v -> state.updateAuto { it.copy(plays = v) } })
-                        Text("One play is the key note, the note, then both together. The answer comes after the last play.", style = Type.caption(), color = c.muted)
-                    }
-                    Swap(cfg.randomEachNote) { eachNote ->
-                        if (eachNote) {
-                            Text("The key note always plays first while the key changes every note.", style = Type.caption(), color = c.muted)
-                        } else {
-                            val keyWord = if (cfg.randomKey) "the key note" else KEY_NAMES[cfg.key]
-                            SwitchRow("Play the key note first", cfg.keyNoteFirst, { state.updateAuto { it.copy(keyNoteFirst = !it.keyNoteFirst) } }, "Hear $keyWord, then the note by itself, then both together, like a lesson question")
-                        }
-                    }
-                    SwitchRow(
-                        "Random octave", cfg.randomOctave, { state.updateAuto { it.copy(randomOctave = !it.randomOctave) } },
-                        "The key note always plays in the middle of the piano, but the note you name can jump an octave up or down. " +
-                            "It is still the same note: a high E is still E. This trains you to hear a note's place in the key, not just how far it is from the key note.",
-                    )
-                    Reveal(cfg.randomOctave) {
-                        SwitchRow(
-                            "Use the whole piano", cfg.wholePiano, { state.updateAuto { it.copy(wholePiano = !it.wholePiano) } },
-                            "Off: the note stays within one octave of the middle. On: it can land anywhere from the very bottom of the piano to the very top. " +
-                                "The lowest and highest notes are much harder to name, so leave this off unless you want the challenge.",
-                        )
-                    }
-                }
-            }
-
-            Section("Voice", 6) {
-                Card {
-                    Column {
-                        Text("A calm voice says the answer", style = Type.strong())
-                        Text("After the last play of each note. It shows on the screen too.", style = Type.caption(), color = c.muted)
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("The answer is given as", style = Type.label())
-                        Segmented(LabelMode.entries, state.settings.labelMode, { it.label }, { v -> state.updateSettings { it.copy(labelMode = v) } })
-                    }
-                    Reveal(voiceMissing) {
-                        Text("The voice could not be started on this phone, so answers will only show on the screen.", style = Type.caption(), color = c.muted)
-                    }
-                }
-            }
-
-            }
-            }
-
-            // Every scored session in the key and scale picked above, newest first.
-            val history by remember(cfg.historyKey, cfg.scale) { androidx.compose.runtime.derivedStateOf { state.autoHistory(cfg.historyKey, cfg.scale) } }
-            val historyName = if (cfg.randomKey) "${cfg.menuTitle} (${cfg.keyPool.label.lowercase()})" else cfg.title
-            Section("Your history in $historyName", 7) {
-                Card(gap = 10.dp) {
-                    if (history.isEmpty()) {
-                        Text("No sessions in $historyName yet. The stars you give yourself after each one are saved here.", style = Type.body(14, 20), color = c.muted)
-                    } else {
-                        val today = remember { localDay() }
-                        val average = history.sumOf { it.stars } / history.size.toFloat()
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            StarIcon(Brand.Sunshine, 22.dp)
-                            Text("${(average * 10).roundToInt() / 10f} average", style = Type.strong(), modifier = Modifier.weight(1f))
-                            Text(if (history.size == 1) "1 session" else "${history.size} sessions", style = Type.label(), color = c.muted)
-                        }
-                        history.takeLast(HISTORY_SHOWN).reversed().forEach { e ->
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(dayLabel(e.day, today), style = Type.label(), modifier = Modifier.weight(1f))
-                                Row(Modifier.semantics { contentDescription = "${e.stars} of ${AutoEntry.MAX_STARS} stars" }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    (1..AutoEntry.MAX_STARS).forEach { n -> StarIcon(if (n <= e.stars) Brand.Sunshine else c.track, 16.dp) }
-                                }
-                                Text(if (e.notes == 1) "1 note" else "${e.notes} notes", style = Type.caption(), color = c.muted, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
+                    Section("Voice", 6) {
+                        Card {
+                            Column {
+                                Text("A calm voice says the answer", style = Type.strong())
+                                Text("After the last play of each note. It shows on the screen too.", style = Type.caption(), color = c.muted)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("The answer is given as", style = Type.label())
+                                Segmented(LabelMode.entries, state.settings.labelMode, { it.label }, { v -> state.updateSettings { it.copy(labelMode = v) } })
+                            }
+                            Reveal(voiceMissing) {
+                                Text("The voice could not be started on this phone, so answers will only show on the screen.", style = Type.caption(), color = c.muted)
                             }
                         }
-                        if (history.size > HISTORY_SHOWN) Text("Showing the latest $HISTORY_SHOWN of ${history.size}.", style = Type.caption(), color = c.muted)
+                    }
+
+                    }
+                    }
+
+                    // Every scored session in the key and scale picked above, newest first.
+                    val history by remember(cfg.historyKey, cfg.scale) { androidx.compose.runtime.derivedStateOf { state.autoHistory(cfg.historyKey, cfg.scale) } }
+                    val historyName = if (cfg.randomKey) "${cfg.menuTitle} (${cfg.keyPool.label.lowercase()})" else cfg.title
+                    Section("Your history in $historyName", 7) {
+                        Card(gap = 10.dp) {
+                            if (history.isEmpty()) {
+                                Text("No sessions in $historyName yet. The stars you give yourself after each one are saved here.", style = Type.body(14, 20), color = c.muted)
+                            } else {
+                                val today = remember { localDay() }
+                                val average = history.sumOf { it.stars } / history.size.toFloat()
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    StarIcon(Brand.Sunshine, 22.dp)
+                                    Text("${(average * 10).roundToInt() / 10f} average", style = Type.strong(), modifier = Modifier.weight(1f))
+                                    Text(if (history.size == 1) "1 session" else "${history.size} sessions", style = Type.label(), color = c.muted)
+                                }
+                                history.takeLast(HISTORY_SHOWN).reversed().forEach { e ->
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(dayLabel(e.day, today), style = Type.label(), modifier = Modifier.weight(1f))
+                                        Row(Modifier.semantics { contentDescription = "${e.stars} of ${AutoEntry.MAX_STARS} stars" }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            (1..AutoEntry.MAX_STARS).forEach { n -> StarIcon(if (n <= e.stars) Brand.Sunshine else c.track, 16.dp) }
+                                        }
+                                        Text(if (e.notes == 1) "1 note" else "${e.notes} notes", style = Type.caption(), color = c.muted, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
+                                    }
+                                }
+                                if (history.size > HISTORY_SHOWN) Text("Showing the latest $HISTORY_SHOWN of ${history.size}.", style = Type.caption(), color = c.muted)
+                            }
+                        }
                     }
                 }
+            }
+            if (wide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Top) {
+                    Box(Modifier.weight(1f)) { leftSections() }
+                    Box(Modifier.weight(1f)) { rightSections() }
+                }
+            } else {
+                leftSections()
+                rightSections()
             }
         }
         PinnedBack(scroll, Brand.Mint, "Back to home", title = "Auto mode") { state.pop() }
@@ -718,9 +745,17 @@ fun AutoRunScreen(state: AppState) {
             GoalStrip(doneSecs, goalSecs, Modifier.bounceIn(1))
         }
 
-        Column(Modifier.weight(1f).fillMaxWidth().bounceIn(1), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        // the disc grows into the free height (the line, the notation and the dots keep their room under it)
+        // sideways, the disc sits on the left as big as the height allows and the words on the right
+        val sidewaysRun = maxWidth > maxHeight * 1.3f
+        val under = if (sidewaysRun) 0.dp else if (state.settings.showStaff) 250.dp else 140.dp
+        val disc = if (sidewaysRun) minOf(maxHeight * 0.92f, maxWidth * 0.42f, 440.dp).coerceAtLeast(160.dp)
+            else (maxHeight - under).coerceIn(160.dp, minOf(maxWidth * 0.8f, 400.dp))
+        val big = (72 * disc.value / 220f).toInt()
+        val discPart: @Composable () -> Unit = {
             Box(
-                Modifier.size(220.dp).graphicsLayer { val s = 1f + 0.06f * pulse + 0.05f * pop; scaleX = s; scaleY = s }.clip(CircleShape).background(discColor),
+                Modifier.size(disc).graphicsLayer { val s = 1f + 0.06f * pulse + 0.05f * pop; scaleX = s; scaleY = s }.clip(CircleShape).background(discColor),
                 contentAlignment = Alignment.Center,
             ) {
                 AnimatedContent(
@@ -734,14 +769,16 @@ fun AutoRunScreen(state: AppState) {
                 ) { f ->
                     when (f) {
                         is DiscFace.Answer -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(keyCfg.label(f.midi, state.settings.labelMode), style = Type.display(72, 80), color = onSolid(f.midi - keyCfg.root))
+                            Text(keyCfg.label(f.midi, state.settings.labelMode), style = Type.display(big, big + 8), color = onSolid(f.midi - keyCfg.root))
                             if (state.settings.labelMode != LabelMode.NOTES) Text(keyCfg.noteName(f.midi), style = Type.strong(), color = onSolid(f.midi - keyCfg.root))
                         }
-                        DiscFace.Key -> Text(KEY_NAMES[keyCfg.key], style = Type.display(72, 80), color = c.head)
-                        DiscFace.Question -> Text("?", style = Type.display(96, 100), color = c.muted)
+                        DiscFace.Key -> Text(KEY_NAMES[keyCfg.key], style = Type.display(big, big + 8), color = c.head)
+                        DiscFace.Question -> Text("?", style = Type.display(big * 4 / 3, big * 4 / 3 + 4), color = c.muted)
                     }
                 }
             }
+        }
+        val infoPart: @Composable () -> Unit = {
             val line = when {
                 paused -> "Paused"
                 stage == AutoStage.KEY -> "Listen to the scale: this is the key"
@@ -773,6 +810,13 @@ fun AutoRunScreen(state: AppState) {
                     }
                 }
             }
+        }
+        if (sidewaysRun) Row(Modifier.fillMaxSize().bounceIn(1), horizontalArrangement = Arrangement.spacedBy(48.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            discPart()
+            Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) { infoPart() }
+        } else Column(Modifier.fillMaxSize().bounceIn(1), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
+            discPart(); infoPart()
+        }
         }
 
         Row(Modifier.bounceIn(2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -811,12 +855,22 @@ fun AutoScoreScreen(state: AppState, total: Int, seconds: Int) {
     var stars by remember { mutableIntStateOf(0) }
     fun save() = state.saveAutoSession(stars, total)
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    // Fills the screen at any size: the parts spread from top to bottom (and it scrolls on a short one)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val sideways = maxWidth > maxHeight * 1.15f
+    val disc = if (sideways) (maxHeight * 0.34f).coerceIn(150.dp, 260.dp) else (maxHeight * 0.22f).coerceIn(150.dp, 220.dp)
+    // the stars grow with their card (half the width sideways), big and round, never squeezed
+    val cardW = if (sideways) (maxWidth - 76.dp) / 2 else maxWidth - 40.dp
+    val starBox = ((minOf(cardW, 560.dp) - 60.dp) / 5 - 4.dp).coerceIn(48.dp, 88.dp)
+    ResultLayout(
+        close = {
         Row(Modifier.fillMaxWidth().bounceIn(0), horizontalArrangement = Arrangement.End) {
             RoundIconButton(Brand.Mint, "Close without scoring", onClick = { state.popTo(Screen.Auto) }) { CloseIcon() }
         }
+        },
+        header = {
         Column(Modifier.fillMaxWidth().bounceIn(1, distance = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(150.dp).clip(CircleShape).background(Brand.Sunshine), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(disc).clip(CircleShape).background(Brand.Sunshine), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$total", style = Type.title(if (total >= 100) 36 else 44, 48), color = Brand.InkOnColor)
                     Text(if (total == 1) "note" else "notes", style = Type.label(), color = Brand.InkOnColor)
@@ -829,30 +883,36 @@ fun AutoScoreScreen(state: AppState, total: Int, seconds: Int) {
             )
         }
 
+        },
+        middle = {
         Card(Modifier.bounceIn(2), gap = 12.dp) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
                 (1..AutoEntry.MAX_STARS).forEach { n ->
                     val on = n <= stars
                     val grow by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.4f, stiffness = 300f), label = "star")
                     Box(
-                        Modifier.size(56.dp).juicy(Brand.Sunshine, squish = 0.85f).clip(CircleShape)
+                        Modifier.size(starBox).juicy(Brand.Sunshine, squish = 0.85f).clip(CircleShape)
                             .clickable(role = Role.RadioButton) { stars = n }
                             .semantics { contentDescription = if (n == 1) "1 star" else "$n stars" },
                         contentAlignment = Alignment.Center,
                     ) {
-                        StarIcon(if (on) Brand.Sunshine else c.track, 44.dp, Modifier.graphicsLayer { val s = 0.86f + 0.14f * grow; scaleX = s; scaleY = s })
+                        StarIcon(if (on) Brand.Sunshine else c.track, starBox * 0.8f, Modifier.graphicsLayer { val s = 0.86f + 0.14f * grow; scaleX = s; scaleY = s })
                     }
                 }
             }
             Text(STAR_WORDS[stars], style = Type.strong(), color = if (stars == 0) c.muted else c.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
 
+        },
+        buttons = {
         Column(Modifier.bounceIn(3), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.dim(stars > 0, 0.45f)) {
                 PrimaryButton("Save my stars", Modifier.fillMaxWidth(), 56.dp, enabled = stars > 0) { save(); state.popTo(Screen.Auto) }
             }
             PillButton(if (stars == 0) "Go again without scoring" else "Save and go again", Modifier.fillMaxWidth(), 56.dp) { if (stars > 0) save(); state.replace(Screen.AutoRun) }
         }
+        },
+    )
     }
 }
 

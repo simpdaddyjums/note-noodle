@@ -1,5 +1,6 @@
 package com.notenoodle.app.ui.screens
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -76,6 +77,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val ENTER_START_MS = 250L
+/** Upright, Home's column stops at this width (wider than any phone). */
+private val HOME_MAX_W = 560.dp
 
 @Composable
 fun HomeScreen(state: AppState) {
@@ -120,6 +123,7 @@ fun HomeScreen(state: AppState) {
     // title, shrinking on short screens and growing (to a cap) on tall ones.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val h = maxHeight
+        val w = maxWidth
         if (maxWidth > maxHeight * 1.15f) {
             // Sideways tablet: the brand, hero and title on the left, the five cards filling the right.
             val padV = 24.dp
@@ -129,17 +133,21 @@ fun HomeScreen(state: AppState) {
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     BrandRow(state, logoProgress.value, Modifier.enter(8))
                     val tapSound = LocalTapSound.current
+                    // The toy piano and the title sit together in the middle of the space below the brand.
+                    Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.enter(0)) {
                         HeroCard(
-                            state.player.sounding, (h * 0.34f).coerceIn(120.dp, 260.dp),
+                            // a phone's proportions (about 2.6 : 1) for the half-width column
+                            state.player.sounding, ((w - 96.dp) / 2 / 2.6f).coerceIn(110.dp, (h * 0.36f).coerceAtLeast(110.dp)),
                             onNote = { midi -> state.player.noteLit(Instrument.PLAYFUL, midi, level = state.settings.startupVolumeFraction) },
                             onHold = { tapSound?.hold?.invoke() },
                             sparkles = sparkles,
                         )
                     }
-                    Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Train your ear", style = Type.display(56, 62), color = c.head, textAlign = TextAlign.Center, modifier = Modifier.enter(1))
                         Text("Hear an interval, then find it on the piano.", style = Type.body(18, 26), color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.enter(2))
+                    }
                     }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gapCards, Alignment.CenterVertically)) {
@@ -160,16 +168,24 @@ fun HomeScreen(state: AppState) {
             }
             return@BoxWithConstraints
         }
-        val titleBlock = if (h < 800.dp) 96.dp else 110.dp
+        // a short phone (about 640dp tall) gets a smaller title and toy piano, so all five cards keep their height
+        val short = h < 620.dp
+        val titleBlock = if (short) 80.dp else if (h < 800.dp) 96.dp else 110.dp
         val brandH = 40.dp
-        val heroH = (h * 0.18f).coerceIn(96.dp, 220.dp)
         val padV = if (h < 700.dp) 16.dp else 24.dp
         val gapCards = if (h < 700.dp) 8.dp else 12.dp
+        // The toy piano keeps a phone's proportions (about 2.6 : 1) on a wider screen such as an upright
+        // tablet, instead of stretching into a flat strip, as long as the cards keep a good height.
+        val heroRoom = h - (padV * 2 + brandH + titleBlock + 16.dp * 3 + gapCards * 4) - 72.dp * 5
+        // On a wide upright screen (a tablet) the column stops at a comfortable width, so the cards
+        // don't turn into long thin strips; they get taller instead.
+        val colW = minOf(w, HOME_MAX_W)
+        val heroH = maxOf(h * 0.18f, (colW - 48.dp) / 2.6f).coerceAtMost(heroRoom).coerceIn(if (short) 72.dp else 96.dp, 240.dp)
         val fixed = padV * 2 + brandH + heroH + titleBlock + 16.dp * 3 + gapCards * 4
-        val cardH = ((h - fixed) / 5).coerceIn(48.dp, 96.dp)
+        val cardH = ((h - fixed) / 5).coerceIn(48.dp, if (w > HOME_MAX_W) 120.dp else 96.dp)
         val cardText = if (cardH < 76.dp) 18 else 22
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = padV),
+            Modifier.align(Alignment.TopCenter).widthIn(max = HOME_MAX_W).fillMaxSize().padding(horizontal = 24.dp, vertical = padV),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Brand row: the twist logo swirls in on launch, the name fades up beside it.
@@ -184,8 +200,8 @@ fun HomeScreen(state: AppState) {
                 )
             }
             Column(Modifier.fillMaxWidth().height(titleBlock), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Train your ear", style = Type.display(if (h < 700.dp) 40 else 48, if (h < 700.dp) 44 else 52), color = c.head, textAlign = TextAlign.Center, modifier = Modifier.enter(1))
-                Text("Hear an interval, then find it on the piano.", style = Type.body(), color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.enter(2))
+                Text("Train your ear", style = Type.display(if (short) 34 else if (h < 700.dp) 40 else 48, if (short) 38 else if (h < 700.dp) 44 else 52), color = c.head, textAlign = TextAlign.Center, modifier = Modifier.enter(1))
+                Text("Hear an interval, then find it on the piano.", style = if (short) Type.body(14, 20) else Type.body(), color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.enter(2))
             }
             Column(verticalArrangement = Arrangement.spacedBy(gapCards)) {
                 // hops until it has been tapped once (Settings → Show tutorials again brings it back)
@@ -245,6 +261,7 @@ private fun BrandRow(state: AppState, logo: Float, buttons: Modifier) {
     // On narrower phones (most iPhones) the name is a little smaller so "About me" still fits beside the flame.
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     val narrow = maxWidth < NARROW_ROW
+    val tiny = maxWidth < TINY_ROW
     Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TwistLogo(logo, 40.dp)
         Text("Note Noodle", style = if (narrow) Type.heading(18, 26) else Type.heading(20, 28), color = c.head, maxLines = 1, softWrap = false, modifier = Modifier.graphicsLayer { alpha = ((logo - 0.5f) * 2f).coerceIn(0f, 1f) })
@@ -265,7 +282,15 @@ private fun BrandRow(state: AppState, logo: Float, buttons: Modifier) {
                     .semantics { contentDescription = "Why intervals matter" },
                 contentAlignment = Alignment.Center,
             ) { Text("?", style = Type.heading(18, 22), color = c.head) }
-            PillButton("About me", height = 36.dp, background = c.surface, textStyle = Type.label(13, 18),
+            if (tiny) {
+                // a small phone: just the heart, in a round button like the "?"
+                Box(
+                    Modifier.size(36.dp).juicy(c.grape, squish = 0.9f).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface)
+                        .clickable(onClickLabel = "Open") { state.push(Screen.AboutMe) }
+                        .semantics { contentDescription = "About me" },
+                    contentAlignment = Alignment.Center,
+                ) { HeartGlyph(Brand.Coral) }
+            } else PillButton("About me", height = 36.dp, background = c.surface, textStyle = Type.label(13, 18),
                 leading = { HeartGlyph(Brand.Coral) }, horizontalPadding = 10.dp) { state.push(Screen.AboutMe) }
         }
     }
@@ -274,6 +299,9 @@ private fun BrandRow(state: AppState, logo: Float, buttons: Modifier) {
 
 /** Below this width the top row's name shrinks a little. */
 private val NARROW_ROW = 368.dp
+
+/** Below this width "About me" becomes just its heart. */
+private val TINY_ROW = 336.dp
 
 /** The hero keyboard's eight bars, C to C. */
 private val HERO_BARS = listOf(Brand.Coral, Brand.Sunshine, Brand.Mint, Brand.Sky, Brand.Lilac, Brand.Orange, Brand.Pink, Brand.Coral)
@@ -290,6 +318,16 @@ private fun heroBar(midi: Int): Int? {
 private fun HeroCard(sounding: Set<Int>, heroH: androidx.compose.ui.unit.Dp, onNote: (Int) -> Unit, onHold: () -> Unit, sparkles: com.notenoodle.app.ui.components.SparkleState?) {
     val c = colors
     val lit = remember(sounding) { sounding.mapNotNull { heroBar(it) }.toSet() }
+    // A connected computer keyboard plays the toy piano too (A S D F … and W E T Y U for the black notes),
+    // several keys at once if you like.
+    val noteNow = androidx.compose.runtime.rememberUpdatedState(onNote)
+    val keyWhites = remember { HERO_BARS.indices.map { i -> com.notenoodle.app.ui.components.WhiteKey(HERO_BARS[i], onPress = { noteNow.value(MIDDLE_C + SEMIS[i]) }) } }
+    val keyBlacks = remember {
+        listOf(0 to 1, 1 to 3, 3 to 6, 4 to 8, 5 to 10).map { (after, semi) ->
+            com.notenoodle.app.ui.components.BlackKey(after, Brand.Grape, onPress = { noteNow.value(MIDDLE_C + semi) })
+        }
+    }
+    com.notenoodle.app.ui.components.RegisterHardwareKeys(keyWhites, keyBlacks)
     val k = heroH / 220.dp                      // laid out at 220dp tall; scale everything inside
     Box(Modifier.fillMaxWidth().height(heroH).clip(RoundedCornerShape(32.dp * k.coerceAtLeast(0.7f))).background(c.surface)) {
         // the two noodles ride above the keyboard, in the strip the keyboard leaves free
@@ -399,7 +437,12 @@ private fun HeadphonesIcon() {
         for (x in listOf(26f, 94f)) {
             drawCircle(Brand.Sunshine, 21 * s, Offset(x * s, 83 * s))
             drawCircle(Brand.Pink, 10 * s, Offset(x * s, 85 * s))
-            // shine on the outer rim of the ear bubble, clear of the pink core
+            // shine on the outer rim of the ear bubble, clear of the pink core: a soft arc and a dot
+            val r = 16 * s
+            drawArc(
+                Brand.White.copy(alpha = 0.35f), startAngle = 170f, sweepAngle = 45f, useCenter = false,
+                topLeft = Offset(x * s - r, 83 * s - r), size = Size(2 * r, 2 * r), style = Stroke(4 * s, cap = StrokeCap.Round),
+            )
             drawCircle(Brand.White, 4 * s, Offset((x - 11) * s, 71 * s))
         }
     }
@@ -413,7 +456,9 @@ private fun PianoIcon() {
         drawRoundRect(Brand.Orange, Offset(8 * s, 30 * s), Size(104 * s, 66 * s), CornerRadius(18 * s))
         listOf(18, 39, 60, 81).forEach { x -> drawRoundRect(Brand.White, Offset(x * s, 40 * s), Size(18 * s, 46 * s), CornerRadius(6 * s)) }
         listOf(30 to 12, 51 to 12, 93 to 10).forEach { (x, w) -> drawRoundRect(Brand.Grape, Offset(x * s, 40 * s), Size(w * s, 26 * s), CornerRadius(4 * s)) }
+        // shine along the top edge above the keys: a bright dot, then a soft dash
         drawCircle(Brand.White, 4 * s, Offset(14 * s, 35 * s))
+        drawLine(Brand.White.copy(alpha = 0.35f), Offset(25 * s, 35 * s), Offset(52 * s, 35 * s), strokeWidth = 4 * s, cap = StrokeCap.Round)
     }
 }
 
@@ -458,6 +503,13 @@ private fun AutoIcon() {
         drawCircle(Brand.Lilac, 20 * s, Offset(cx - 40 * s, cy - 24 * s))
         drawCircle(Brand.Grape, 7 * s, Offset(cx - 68 * s, cy + 6 * s))
         drawCircle(Brand.Teal, 44 * s, Offset(cx, cy))
+        // the same shine as the Melodies bubble: a soft arc and a bright dot on the upper left
+        val gloss = 34 * s
+        drawArc(
+            Brand.White.copy(alpha = 0.35f), startAngle = 195f, sweepAngle = 55f, useCenter = false,
+            topLeft = Offset(cx - gloss, cy - gloss), size = Size(2 * gloss, 2 * gloss), style = Stroke(7 * s, cap = StrokeCap.Round),
+        )
+        drawCircle(Brand.White, 4 * s, Offset(cx - 14 * s, cy - 33 * s))
         val p = Path().apply { moveTo(cx - 10 * s, cy - 16 * s); lineTo(cx + 17 * s, cy); lineTo(cx - 10 * s, cy + 16 * s); close() }
         drawPath(p, Brand.Sunshine)
         drawPath(p, Brand.Sunshine, style = Stroke(14 * s, join = androidx.compose.ui.graphics.StrokeJoin.Round))
@@ -476,6 +528,13 @@ private fun GearIcon() {
         }
         drawCircle(Brand.Raspberry, 34 * s, Offset(cx, cy))
         drawCircle(Brand.RaspberryLight, 13 * s, Offset(cx, cy))
+        // shine on the upper left of the ring, between the hole and the rim: a soft arc and a dot
+        val gloss = 24 * s
+        drawArc(
+            Brand.White.copy(alpha = 0.35f), startAngle = 160f, sweepAngle = 50f, useCenter = false,
+            topLeft = Offset(cx - gloss, cy - gloss), size = Size(2 * gloss, 2 * gloss), style = Stroke(5 * s, cap = StrokeCap.Round),
+        )
+        drawCircle(Brand.White, 4 * s, Offset(cx - 17 * s, cy - 17 * s))
     }
 }
 

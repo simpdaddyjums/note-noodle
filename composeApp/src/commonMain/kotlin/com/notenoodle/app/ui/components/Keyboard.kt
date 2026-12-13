@@ -89,6 +89,8 @@ fun Keyboard(
     frameRadius: Dp = 28.dp,
     framePadding: Dp = 10.dp,
     badgeTop: Dp = 88.dp,
+    /** Put the answer badges just below the black keys, whatever height the keys end up (overrides [badgeTop]). */
+    badgeBelowBlacks: Boolean = false,
     /** Ignore [height] and fill whatever height the parent gives (landscape piano). */
     fillHeight: Boolean = false,
     /**
@@ -96,8 +98,13 @@ fun Keyboard(
      * where one deliberate tap is the answer and a slip should not count as one.
      */
     glide: Boolean = false,
+    /** The MIDI note of the first white key, so a MIDI keyboard's notes land on the right keys. */
+    midiStart: Int = 60,
+    /** Plays or stops any MIDI note exactly, even one off screen (the Piano screen). */
+    midiAnyNote: ((Int, Boolean) -> Unit)? = null,
 ) {
     val c = colors
+    RegisterHardwareKeys(whites, blacks, midiStart, midiAnyNote)   // a connected computer or MIDI keyboard plays these keys too
     Box(modifier.clip(RoundedCornerShape(frameRadius)).background(c.grape).padding(framePadding)) {
         BoxWithConstraints(Modifier.fillMaxWidth().then(if (fillHeight) Modifier.fillMaxHeight() else Modifier.height(height))) {
             val n = whites.size.coerceAtLeast(1)
@@ -159,7 +166,7 @@ fun Keyboard(
                         if (k.badge != null) {
                             val right = k.badge == Badge.RIGHT
                             Box(
-                                Modifier.align(Alignment.TopCenter).padding(top = badgeTop).size(28.dp).clip(CircleShape)
+                                Modifier.align(Alignment.TopCenter).padding(top = if (badgeBelowBlacks) bh + 8.dp else badgeTop).size(28.dp).clip(CircleShape)
                                     .background(if (right) Brand.White else Brand.InkOnColor),
                                 contentAlignment = Alignment.Center,
                             ) {

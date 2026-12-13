@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -68,11 +70,15 @@ fun CompleteScreen(state: AppState, session: LessonSession) {
     // Fills the screen at any size: the badge, title and results scale and share the height; the
     // buttons sit at the bottom. The results list scrolls inside its card only if it has to.
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val k = ((maxHeight - 520.dp) / 180.dp).coerceIn(0.55f, 1f)       // 1 on tall phones, smaller on short ones
-        Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp * k)) {
+        val wide = maxWidth > maxHeight * 1.15f
+        // 1 on tall phones and sideways (the parts sit side by side), smaller on short phones
+        val k = if (wide) 1f else ((maxHeight - 520.dp) / 180.dp).coerceIn(0.55f, 1f)
+        val closePart: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth().bounceIn(0), horizontalArrangement = Arrangement.End) {
                 RoundIconButton(Brand.Coral, "Close", onClick = { state.popTo(Screen.Lessons) }) { CloseIcon() }
             }
+        }
+        val headerPart: @Composable () -> Unit = {
             Column(Modifier.fillMaxWidth().bounceIn(1, distance = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp * k)) {
                 // The badge: a sunshine disc with satellite circles whose overlaps take a third colour.
                 Box(Modifier.size(160.dp * k, 140.dp * k), contentAlignment = Alignment.Center) {
@@ -90,8 +96,10 @@ fun CompleteScreen(state: AppState, session: LessonSession) {
                 Text("You got ${session.score} of ${session.total}. $nextText", style = Type.body(15, 22), color = c.muted, textAlign = TextAlign.Center)
             }
 
+        }
+        val cardPart: @Composable ColumnScope.() -> Unit = {
             Card(
-                modifier = Modifier.weight(1f).bounceIn(2),
+                modifier = Modifier.weight(1f).fillMaxWidth().bounceIn(2),
                 padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 16.dp), gap = 10.dp,
             ) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.SpaceEvenly) {
@@ -107,6 +115,8 @@ fun CompleteScreen(state: AppState, session: LessonSession) {
                 }
             }
 
+        }
+        val tipPart: @Composable () -> Unit = {
             val tip = remember(session) { state.takeTip() }
             Row(
                 Modifier.fillMaxWidth().bounceIn(3).clip(RoundedCornerShape(20.dp)).background(Brand.Sunshine).padding(14.dp),
@@ -118,6 +128,8 @@ fun CompleteScreen(state: AppState, session: LessonSession) {
                     Text(tip.body, style = Type.body(13, 18), color = Brand.InkOnColor, maxLines = if (k < 0.8f) 2 else 4)
                 }
             }
+        }
+        val buttonsPart: @Composable () -> Unit = {
         val perfect = session.score == session.total
         // Short of 10/10, Practice again breathes between the surface colour and a soft sunshine,
         // a nudge toward another round without shouting.
@@ -142,6 +154,24 @@ fun CompleteScreen(state: AppState, session: LessonSession) {
                 state.replace(Screen.Training(session.key, restart = true))
             }
         }
-    }
+        }
+        if (wide) {
+            // Sideways: the badge, title and tip on the left; the results and the buttons on the right.
+            Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                closePart()
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
+                        headerPart(); tipPart()
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        cardPart(); buttonsPart()
+                    }
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp * k)) {
+                closePart(); headerPart(); cardPart(); tipPart(); buttonsPart()
+            }
+        }
     }
 }

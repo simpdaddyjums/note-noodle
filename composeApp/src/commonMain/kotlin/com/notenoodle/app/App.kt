@@ -1,6 +1,5 @@
 package com.notenoodle.app
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +22,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onKeyEvent
+import com.notenoodle.app.ui.components.HardwareKeys
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -324,35 +330,52 @@ fun App() {
     AppTheme(dark = dark) {
         BackHandler(enabled = state.stack.size > 1) { state.pop() }
         CompositionLocalProvider(LocalSparkles provides sparkles, LocalTapSound provides (if (musical) null else tapSound)) {
-            BoxWithConstraints(Modifier.fillMaxSize().background(colors.canvas).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            // A connected computer keyboard plays whatever piano is on screen (see HardwareKeys).
+            val keyFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+            LaunchedEffect(screen) { runCatching { keyFocus.requestFocus() } }
+            // While a popup's grey backdrop is up, the strips outside the app's area dim with it.
+            val edgeDim by androidx.compose.animation.core.animateFloatAsState(if (com.notenoodle.app.ui.components.Dimmed.count > 0) 1f else 0f, androidx.compose.animation.core.tween(220), label = "edges")
+            val scrimColor = colors.scrim
+            BoxWithConstraints(
+                Modifier.fillMaxSize().background(colors.canvas)
+                    .drawBehind { if (edgeDim > 0f) drawRect(scrimColor.copy(alpha = scrimColor.alpha * edgeDim)) }
+                    .focusRequester(keyFocus).onFocusChanged { if (!it.hasFocus) HardwareKeys.releaseAll() }.focusable()
+                    .onKeyEvent { HardwareKeys.handle(it) }
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+            ) {
                 // The screens were drawn for a phone. On a tablet everything is scaled up so it never looks
                 // tiny: an upright tablet becomes a big phone, and a sideways one (Android may not keep the
                 // app upright on large screens) is scaled by its height, with the screens switching to
-                // their wide, two-column layouts. The Piano keeps its own sizing.
+                // their wide, two-column layouts. The sideways Piano keeps its own sizing.
                 val sideways = maxWidth > maxHeight * 1.15f
-                val scale = when {
-                    screen is Screen.Piano -> 1f
+                fun scaleFor(s: Screen) = when {
+                    sideways && s is Screen.Piano -> 1f
                     sideways -> (maxHeight / 620.dp).coerceIn(1f, 1.5f)
                     else -> minOf(maxWidth / 430.dp, maxHeight / 900.dp).coerceIn(1f, 1.6f)
                 }
+                // Every screen uses the whole width, sideways too; the menus switch to two columns and the
+                // focus screens lay out side by side, so nothing turns into a long, fat bar.
+                fun capFor(@Suppress("UNUSED_PARAMETER") s: Screen) = Dp.Infinity
                 val base = LocalDensity.current
                 val columnPx = with(base) { maxWidth.toPx() }
-                CompositionLocalProvider(LocalDensity provides Density(base.density * scale, base.fontScale)) {
-                Box(
-                    // Sideways, single-column screens stop at a comfortable width so nothing turns into a
-                    // long, fat bar; the two-column screens get more room, the Piano all of it.
-                    Modifier.align(Alignment.Center).fillMaxHeight().width(with(LocalDensity.current) {
-                        val cap = when {
-                            !sideways || screen is Screen.Piano -> Dp.Infinity
-                            screen is Screen.Home || screen is Screen.AboutMe -> 1100.dp
-                            screen is Screen.Lessons -> 1000.dp
-                            else -> 760.dp
-                        }
-                        minOf(columnPx.toDp(), cap)
-                    })
-                        .then(if (musical) Modifier else Modifier.tapAnywhere(sparkles, tapSound)),
-                ) {
-                    Crossfade(targetState = screen, label = "screen") { s ->
+                Box(Modifier.fillMaxSize().then(if (musical) Modifier else Modifier.tapAnywhere(sparkles, tapSound))) {
+                    // The old screen fades out quickly, then the new one fades in. Each screen keeps its own
+                    // size and width for the whole fade: sizing them by the screen being opened squeezed
+                    // the Home cards into a narrower column for a moment on a sideways tablet.
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = screen,
+                        modifier = Modifier.fillMaxSize(),
+                        transitionSpec = {
+                            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 90)) togetherWith
+                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)) using null
+                        },
+                        label = "screen",
+                    ) { s ->
+                        CompositionLocalProvider(LocalDensity provides Density(base.density * scaleFor(s), base.fontScale)) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        val overlay = remember { com.notenoodle.app.ui.components.OverlayHost() }
+                        Box(Modifier.fillMaxHeight().width(with(LocalDensity.current) { minOf(columnPx.toDp(), capFor(s)) }).background(colors.canvas)) {
+                        CompositionLocalProvider(com.notenoodle.app.ui.components.LocalOverlayHost provides overlay) {
                         when (s) {
                             Screen.Home -> HomeScreen(state)
                             Screen.Lessons -> LessonsScreen(state)
@@ -370,9 +393,15 @@ fun App() {
                             Screen.Melodies -> MelodiesScreen(state)
                             is Screen.MelodyPlay -> MelodyPlayScreen(state, s.level, s.run)
                         }
+                        com.notenoodle.app.ui.components.OverlayLayer(overlay)
+                        }
+                        }
+                        }
+                        }
                     }
-                    SparkleOverlay(sparkles)
-                }
+                    CompositionLocalProvider(LocalDensity provides Density(base.density * scaleFor(screen), base.fontScale)) {
+                        SparkleOverlay(sparkles)
+                    }
                 }
             }
         }
