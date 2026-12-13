@@ -227,10 +227,10 @@ fun AboutScreen(state: AppState) {
             }
 
             // 2. Notes and pitch
-            Section("Start with one note", 2) {
+            Section("Start with one note", 2, figure = { Illustration(lit = mapOf(0 to "C"), sounding = sq.sounding) }) { figure ->
                 Rich("A {note} is one musical sound. A piano has 88 of them. Each one has a {pitch}: go right and it gets higher, go left and it gets lower. " +
                     "The names are just the first seven letters, A to G, repeating up the keyboard.", onTerm)
-                Illustration(lit = mapOf(0 to "C"), sounding = sq.sounding)
+                figure()
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SoundPill("Middle C", "note", sq)
                     SoundPill("Low C, then high C", "low-high", sq)
@@ -238,10 +238,10 @@ fun AboutScreen(state: AppState) {
             }
 
             // 3. Steps
-            Section("The two smallest jumps", 3) {
+            Section("The two smallest jumps", 3, figure = { Illustration(lit = mapOf(0 to "C", 1 to "D"), sounding = sq.sounding, litBlackAfter = setOf(0)) }) { figure ->
                 Rich("Hop to the very next key, black keys included, and that is a {half-step}. Skip one key and that is a {whole-step}. " +
                     "That is the whole secret: every {interval} is just a number of half steps. Count them and you have named it.", onTerm)
-                Illustration(lit = mapOf(0 to "C", 1 to "D"), sounding = sq.sounding, litBlackAfter = setOf(0))
+                figure()
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SoundPill("Half step: C to C♯", "half", sq)
                     SoundPill("Whole step: C to D", "whole", sq)
@@ -249,11 +249,11 @@ fun AboutScreen(state: AppState) {
             }
 
             // 4. Scales
-            Section("Stack the steps into a scale", 4) {
+            Section("Stack the steps into a scale", 4, figure = { Illustration(lit = SEMIS.indices.associateWith { SCALE_NOTE_NAMES[it] }, sounding = sq.sounding, rainbow = true) }) { figure ->
                 Rich("Climb from a note to the same note an {octave} up, using a fixed pattern of whole and half steps, and you get a {scale}. " +
                     "The bright, happy pattern is the {major|major} scale: whole, whole, half, whole, whole, whole, half. " +
                     "Start it on C and it lands on white keys only.", onTerm)
-                Illustration(lit = SEMIS.indices.associateWith { SCALE_NOTE_NAMES[it] }, sounding = sq.sounding, rainbow = true)
+                figure()
                 Rich("Lower a few steps and it becomes a {minor|minor} scale. Same ladder, different intervals, and suddenly it sounds sad. " +
                     "That is intervals changing the feeling of music right in front of you.", onTerm)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -263,7 +263,7 @@ fun AboutScreen(state: AppState) {
             }
 
             // 5. Diatonic
-            Section("Why we stay in C major", 5) {
+            Section("Why we stay in C major", 5) { _ ->
                 Rich("All twelve keys in an octave together are the {chromatic} notes: every color in the box. A song usually picks just seven of them, its {key}, " +
                     "and the home note it keeps coming back to is the {tonic}.", onTerm)
                 Rich("Notes and intervals that belong to the key are called {diatonic}. In C major, diatonic means the white keys, and the tonic is C. " +
@@ -276,10 +276,10 @@ fun AboutScreen(state: AppState) {
             }
 
             // 6. Intervals from the scale
-            Section("Intervals come from the scale", 6) {
+            Section("Intervals come from the scale", 6, figure = { Illustration(lit = mapOf(0 to "C", 2 to "E", 4 to "G"), sounding = sq.sounding) }) { figure ->
                 Rich("Count letters from the tonic. C to E is C, D, E: three letters, so it is a 3rd. C to G is five letters, a 5th. " +
                     "C up to the next C is an {octave}. Those are the names you will see on the lesson keys.", onTerm)
-                Illustration(lit = mapOf(0 to "C", 2 to "E", 4 to "G"), sounding = sq.sounding)
+                figure()
                 Rich("Stack them and you get {harmony}: C with its 3rd and 5th sounding together is a {chord}. Play them one after another and you get a {melody}. " +
                     "Chords and tunes are both just intervals wearing different clothes.", onTerm)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -291,7 +291,7 @@ fun AboutScreen(state: AppState) {
             }
 
             // 7. Back to why
-            Section("So, why intervals?", 7) {
+            Section("So, why intervals?", 7) { _ ->
                 Rich("Because they are the smallest piece of music that has a feeling. Once your ear knows the {diatonic} intervals from C, " +
                     "a {melody} turns into shapes you can name and find on any instrument, a {chord} tells you whether it is major or minor, " +
                     "and singing the next note becomes aiming for a distance you already know.", onTerm)
@@ -336,12 +336,29 @@ fun AboutScreen(state: AppState) {
     }
 }
 
+/**
+ * A card of the page. Its [figure] (a piano) sits where the words call figure() on a phone; on a
+ * wide card (a tablet) it moves beside the words instead, so it keeps the lesson keys' shape
+ * without growing taller than the screen.
+ */
 @Composable
-private fun Section(title: String, order: Int = 0, content: @Composable () -> Unit) {
+private fun Section(title: String, order: Int = 0, figure: (@Composable () -> Unit)? = null, content: @Composable (figure: @Composable () -> Unit) -> Unit) {
     val c = colors
     Card(Modifier.bounceIn(order), gap = 12.dp) {
-        Text(title, style = Type.cardTitle(), color = c.head)
-        content()
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (figure != null && maxWidth > 700.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(title, style = Type.cardTitle(), color = c.head)
+                        content {}
+                    }
+                    Box(Modifier.weight(1f)) { figure() }
+                }
+            } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(title, style = Type.cardTitle(), color = c.head)
+                content { figure?.invoke() }
+            }
+        }
     }
 }
 
@@ -358,6 +375,9 @@ private val BLACKS = listOf(
 @Composable
 private fun Illustration(lit: Map<Int, String>, sounding: Set<Int>, litBlackAfter: Set<Int> = emptySet(), rainbow: Boolean = false) {
     val c = colors
+    // the same shape as the lesson keys everywhere else: about 0.6 as tall as wide
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val h = maxWidth * 0.6f
     Keyboard(
         whites = SEMIS.indices.map { j ->
             val midi = MIDDLE_C + SEMIS[j]
@@ -373,8 +393,9 @@ private fun Illustration(lit: Map<Int, String>, sounding: Set<Int>, litBlackAfte
             // the same colour the key has everywhere else; lighter while it sounds, like the white keys
             BlackKey(after, if (now) androidx.compose.ui.graphics.lerp(solidFor(pc), Brand.White, 0.35f) else if (after in litBlackAfter) solidFor(pc) else c.blackKey, label = names)
         },
-        height = 118.dp, frameRadius = 22.dp,
+        height = h, frameRadius = 22.dp,
     )
+    }
 }
 
 @Composable
